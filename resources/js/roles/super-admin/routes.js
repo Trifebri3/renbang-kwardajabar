@@ -4,6 +4,7 @@ import PeriodeRenstraView from './views/PeriodeRenstraView.vue';
 import PerencanaanPeriodeView from './views/PerencanaanPeriodeView.vue';
 import IntelligenceView from './views/IntelligenceView.vue';
 import ItToolsView from './views/ItToolsView.vue';
+import TutorialView from './views/TutorialView.vue';
 
 export default [
     {
@@ -34,6 +35,12 @@ export default [
         path: '/super-admin/intelligence',
         name: 'super-admin.intelligence',
         component: IntelligenceView,
+        meta: { requiresAuth: true, role: 'super_admin' },
+    },
+    {
+        path: '/super-admin/tutorial',
+        name: 'super-admin.tutorial',
+        component: TutorialView,
         meta: { requiresAuth: true, role: 'super_admin' },
     },
     {

@@ -3,6 +3,7 @@ import PerencanaanView from './views/PerencanaanView.vue';
 import EvaluasiLaporanView from './views/EvaluasiLaporanView.vue';
 import KwarcabView from './views/KwarcabView.vue';
 import OperatorView from './views/OperatorView.vue';
+import TutorialView from './views/TutorialView.vue';
 
 export default [
     {
@@ -37,6 +38,12 @@ export default [
         path: '/admin/operator',
         name: 'admin.operator',
         component: OperatorView,
+        meta: { requiresAuth: true, roles: ['admin', 'super_admin'] },
+    },
+    {
+        path: '/admin/tutorial',
+        name: 'admin.tutorial',
+        component: TutorialView,
         meta: { requiresAuth: true, roles: ['admin', 'super_admin'] },
     },
 ];
