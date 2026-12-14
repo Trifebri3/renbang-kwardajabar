@@ -105,6 +105,11 @@ class DataIntelligenceService
             ];
         }
 
+        $outputOutcome = $this->buildOutputOutcomeAnalysis($programs);
+        $frequencyAnalysis = $this->buildFrequencyAnalysis($programs, $bidangBreakdown);
+        $performanceMatrix = $this->buildPerformanceMatrix($bidangBreakdown);
+        $problemAnalysis = $this->buildProblemAnalysis($programs, $koordinasis, $bidangBreakdown);
+
         return [
             'periode_nama' => $periode?->nama ?? 'Masa Bakti 2025–2030',
             'tahun' => $tahun,
@@ -142,6 +147,314 @@ class DataIntelligenceService
             ],
             'bidang_breakdown' => $bidangBreakdown,
             'trend_by_year' => $trendByYear,
+            'output_outcome' => $outputOutcome,
+            'frequency_analysis' => $frequencyAnalysis,
+            'performance_matrix' => $performanceMatrix,
+            'problem_analysis' => $problemAnalysis,
+        ];
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, RencanaProgram>  $programs
+     * @return array<string, mixed>
+     */
+    private function buildOutputOutcomeAnalysis($programs): array
+    {
+        $all = $programs->flatMap(function (RencanaProgram $p) {
+            return $p->kegiatans->map(fn ($k) => ['program' => $p, 'kegiatan' => $k]);
+        });
+
+        $total = $all->count();
+        $withOutput = $all->filter(fn ($item) => trim((string) $item['kegiatan']->output) !== '');
+        $withOutcome = $all->filter(fn ($item) => trim((string) $item['kegiatan']->outcome) !== '');
+        $withDocs = $all->filter(fn ($item) => ! empty($item['kegiatan']->dokumentasi_path));
+
+        $highlights = $all
+            ->filter(fn ($item) => trim((string) $item['kegiatan']->output) !== '' || trim((string) $item['kegiatan']->outcome) !== '')
+            ->take(12)
+            ->map(function ($item): array {
+                $p = $item['program'];
+                $k = $item['kegiatan'];
+
+                return [
+                    'id' => $k->id,
+                    'bidang_kode' => $p->bidang?->kode ?? '-',
+                    'program' => $p->nama_program,
+                    'kegiatan' => $k->nama_kegiatan,
+                    'wilayah' => $k->wilayah ?: '-',
+                    'output' => $k->output ?: '-',
+                    'outcome' => $k->outcome ?: '-',
+                    'progres' => (int) $k->progres,
+                    'pagu' => (int) $k->bantuan_nphd,
+                    'serapan' => (int) $k->realisasi_serap,
+                    'dokumentasi_url' => $k->dokumentasi_url,
+                ];
+            })
+            ->values()
+            ->all();
+
+        $missing = $all
+            ->filter(fn ($item) => trim((string) $item['kegiatan']->output) === '' || trim((string) $item['kegiatan']->outcome) === '')
+            ->take(10)
+            ->map(function ($item): array {
+                $p = $item['program'];
+                $k = $item['kegiatan'];
+
+                return [
+                    'id' => $k->id,
+                    'bidang_kode' => $p->bidang?->kode ?? '-',
+                    'kegiatan' => $k->nama_kegiatan,
+                    'status' => $k->status,
+                    'missing_output' => trim((string) $k->output) === '',
+                    'missing_outcome' => trim((string) $k->outcome) === '',
+                ];
+            })
+            ->values()
+            ->all();
+
+        return [
+            'total_kegiatan' => $total,
+            'with_output_count' => $withOutput->count(),
+            'with_outcome_count' => $withOutcome->count(),
+            'with_dokumentasi_count' => $withDocs->count(),
+            'output_pct' => $total > 0 ? round(($withOutput->count() / $total) * 100, 1) : 0.0,
+            'outcome_pct' => $total > 0 ? round(($withOutcome->count() / $total) * 100, 1) : 0.0,
+            'dokumentasi_pct' => $total > 0 ? round(($withDocs->count() / $total) * 100, 1) : 0.0,
+            'highlights' => $highlights,
+            'missing_items' => $missing,
+        ];
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, RencanaProgram>  $programs
+     * @param  array<int, array<string, mixed>>  $bidangBreakdown
+     * @return array<string, mixed>
+     */
+    private function buildFrequencyAnalysis($programs, array $bidangBreakdown): array
+    {
+        $allKegiatans = $programs->flatMap(fn (RencanaProgram $p) => $p->kegiatans);
+
+        $byBidang = collect($bidangBreakdown)
+            ->filter(fn (array $b) => $b['kegiatan_count'] > 0)
+            ->sortByDesc('kegiatan_count')
+            ->values()
+            ->all();
+
+        $byWilayah = $allKegiatans
+            ->groupBy(function ($k) {
+                $w = trim((string) $k->wilayah);
+
+                return $w !== '' ? $w : 'Belum Ditentukan';
+            })
+            ->map(fn ($items, $wilayah) => [
+                'wilayah' => $wilayah,
+                'kegiatan_count' => $items->count(),
+                'pagu' => (int) $items->sum('bantuan_nphd'),
+                'serapan' => (int) $items->sum('realisasi_serap'),
+            ])
+            ->sortByDesc('kegiatan_count')
+            ->values()
+            ->take(10)
+            ->all();
+
+        $months = [
+            'Januari' => 0, 'Februari' => 0, 'Maret' => 0, 'April' => 0,
+            'Mei' => 0, 'Juni' => 0, 'Juli' => 0, 'Agustus' => 0,
+            'September' => 0, 'Oktober' => 0, 'November' => 0, 'Desember' => 0,
+        ];
+        $otherMonthCount = 0;
+
+        foreach ($allKegiatans as $k) {
+            $waktu = strtolower((string) $k->waktu);
+            $matched = false;
+            foreach ($months as $monthName => $cnt) {
+                if ($waktu !== '' && str_contains($waktu, strtolower($monthName))) {
+                    $months[$monthName]++;
+                    $matched = true;
+                }
+            }
+            if (! $matched) {
+                $otherMonthCount++;
+            }
+        }
+
+        $byBulan = collect($months)
+            ->map(fn ($count, $bulan) => ['bulan' => $bulan, 'count' => $count])
+            ->values()
+            ->all();
+        if ($otherMonthCount > 0) {
+            $byBulan[] = ['bulan' => 'Lainnya / Fleksibel', 'count' => $otherMonthCount];
+        }
+
+        $byStatus = $allKegiatans
+            ->groupBy(fn ($k) => $k->status ?: 'Direncanakan')
+            ->map(fn ($items, $status) => ['status' => $status, 'count' => $items->count()])
+            ->sortByDesc('count')
+            ->values()
+            ->all();
+
+        $themeRules = [
+            'Pelatihan / Bimtek / Diklat' => ['bimtek', 'pelatihan', 'diklat', 'kmd', 'kml', 'kpd', 'kpl', 'pembekalan', 'workshop', 'kursus'],
+            'Rapat / Rakerda / Koordinasi' => ['rapat', 'rakerda', 'rakor', 'koordinasi', 'musppanitera', 'sidpar'],
+            'Pembinaan / Penguatan Kapasitas' => ['pembinaan', 'penguatan', 'kapasitas', 'pengembangan', 'akselerasi', 'internalisasi'],
+            'Lomba / Festival / Peringatan' => ['peringatan', 'hari pramuka', 'lomba', 'festival', 'raimuna', 'jambore', 'kemah', 'giat'],
+            'Monitoring / Evaluasi / Akreditasi' => ['monitoring', 'evaluasi', 'monev', 'akreditasi', 'audit', 'pengawasan'],
+            'Penghargaan / Apresiasi' => ['penghargaan', 'tanda', 'apresiasi', 'anugerah'],
+            'Sosialisasi / Publikasi / Digital' => ['sosialisasi', 'publikasi', 'media', 'humas', 'digital', 'sistem', 'website'],
+            'Bakti / Kebencanaan / Abdimas' => ['abdimas', 'sigap', 'bencana', 'bakti', 'lingkungan', 'sosial'],
+        ];
+
+        $topThemes = [];
+        foreach ($themeRules as $label => $keywords) {
+            $count = $allKegiatans->filter(function ($k) use ($keywords) {
+                $text = strtolower($k->nama_kegiatan . ' ' . ($k->output ?? ''));
+                foreach ($keywords as $kw) {
+                    if (str_contains($text, $kw)) {
+                        return true;
+                    }
+                }
+
+                return false;
+            })->count();
+
+            if ($count > 0) {
+                $topThemes[] = ['tema' => $label, 'count' => $count];
+            }
+        }
+        usort($topThemes, fn ($a, $b) => $b['count'] <=> $a['count']);
+
+        return [
+            'by_bidang' => $byBidang,
+            'by_wilayah' => $byWilayah,
+            'by_bulan' => $byBulan,
+            'by_status' => $byStatus,
+            'top_themes' => array_slice($topThemes, 0, 8),
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $bidangBreakdown
+     * @return array<string, mixed>
+     */
+    private function buildPerformanceMatrix(array $bidangBreakdown): array
+    {
+        $rows = [];
+        $summary = [
+            'Optimal' => 0,
+            'Fisik Cepat' => 0,
+            'Serapan Tinggi' => 0,
+            'Perlu Akselerasi' => 0,
+        ];
+
+        foreach ($bidangBreakdown as $b) {
+            if (($b['program_count'] ?? 0) === 0 && ($b['kegiatan_count'] ?? 0) === 0) {
+                continue;
+            }
+
+            $serap = (float) ($b['serapan_persen'] ?? 0);
+            $fisik = (float) ($b['progres_fisik_persen'] ?? 0);
+
+            if ($serap >= 50 && $fisik >= 50) {
+                $quadrant = 'Optimal';
+            } elseif ($fisik >= 50 && $serap < 50) {
+                $quadrant = 'Fisik Cepat';
+            } elseif ($serap >= 50 && $fisik < 50) {
+                $quadrant = 'Serapan Tinggi';
+            } else {
+                $quadrant = 'Perlu Akselerasi';
+            }
+
+            $summary[$quadrant]++;
+            $rows[] = [
+                'kode' => $b['kode'],
+                'nama' => $b['nama'],
+                'program_count' => $b['program_count'],
+                'kegiatan_count' => $b['kegiatan_count'],
+                'pagu' => $b['pagu'],
+                'serapan' => $b['serapan'],
+                'serapan_persen' => $serap,
+                'progres_fisik_persen' => $fisik,
+                'deviasi' => round($serap - $fisik, 1),
+                'open_issues' => $b['open_issues'],
+                'quadrant' => $quadrant,
+            ];
+        }
+
+        return [
+            'quadrant_summary' => $summary,
+            'rows' => $rows,
+        ];
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, RencanaProgram>  $programs
+     * @param  \Illuminate\Support\Collection<int, MonitoringKoordinasi>  $koordinasis
+     * @param  array<int, array<string, mixed>>  $bidangBreakdown
+     * @return array<string, mixed>
+     */
+    private function buildProblemAnalysis($programs, $koordinasis, array $bidangBreakdown): array
+    {
+        $detectedIssues = [];
+
+        foreach ($programs as $p) {
+            $bidangKode = $p->bidang?->kode ?? '-';
+            foreach ($p->kegiatans as $k) {
+                $pagu = (int) $k->bantuan_nphd;
+                $serap = (int) $k->realisasi_serap;
+                $progres = (int) $k->progres;
+
+                if ($progres >= 50 && $pagu > 0 && $serap === 0) {
+                    $detectedIssues[] = [
+                        'kategori' => 'Deviasi Keuangan',
+                        'severity' => 'high',
+                        'bidang' => $bidangKode,
+                        'kegiatan' => $k->nama_kegiatan,
+                        'detail' => "Progres fisik {$progres}%, tetapi serapan anggaran masih Rp 0.",
+                    ];
+                } elseif ($serap > 0 && $progres === 0) {
+                    $detectedIssues[] = [
+                        'kategori' => 'Deviasi Fisik',
+                        'severity' => 'high',
+                        'bidang' => $bidangKode,
+                        'kegiatan' => $k->nama_kegiatan,
+                        'detail' => 'Anggaran sudah terserap, tetapi progres fisik masih 0%.',
+                    ];
+                }
+
+                if (in_array($k->status, ['Berjalan', 'Selesai'], true) && (trim((string) $k->output) === '' || trim((string) $k->outcome) === '')) {
+                    $detectedIssues[] = [
+                        'kategori' => 'Output/Outcome Kosong',
+                        'severity' => 'medium',
+                        'bidang' => $bidangKode,
+                        'kegiatan' => $k->nama_kegiatan,
+                        'detail' => "Status sudah {$k->status}, namun kolom Output/Outcome belum dilengkapi.",
+                    ];
+                }
+            }
+        }
+
+        $zeroSerapanBidang = collect($bidangBreakdown)
+            ->filter(fn (array $b) => $b['program_count'] > 0 && $b['pagu'] > 0 && $b['serapan'] === 0)
+            ->pluck('kode')
+            ->values()
+            ->all();
+
+        $issuesByBidang = $koordinasis
+            ->groupBy(fn (MonitoringKoordinasi $c) => $c->bidang?->kode ?? 'UMUM')
+            ->map(fn ($items, $kode) => [
+                'bidang' => $kode,
+                'total' => $items->count(),
+                'terbuka' => $items->where('status', 'terbuka')->count(),
+            ])
+            ->sortByDesc('total')
+            ->values()
+            ->all();
+
+        return [
+            'detected_count' => count($detectedIssues),
+            'detected_items' => array_slice($detectedIssues, 0, 12),
+            'zero_serapan_bidangs' => $zeroSerapanBidang,
+            'koordinasi_by_bidang' => $issuesByBidang,
         ];
     }
 
@@ -340,15 +653,20 @@ PROMPT;
         $activeBidangs = collect($s['bidang_breakdown'])->where('program_count', '>', 0);
         $zeroAbsorptionBidangs = $activeBidangs->where('serapan', 0)->pluck('kode')->implode(', ');
         $deviasi = $s['deviasi_keuangan_vs_fisik'];
+        $outPct = $s['output_outcome']['output_pct'] ?? 0;
+        $outcomePct = $s['output_outcome']['outcome_pct'] ?? 0;
+        $topBidang = $s['frequency_analysis']['by_bidang'][0] ?? null;
+        $topTheme = $s['frequency_analysis']['top_themes'][0] ?? null;
+        $detectedCount = $s['problem_analysis']['detected_count'] ?? 0;
 
         $focusPrefix = $focusNote ? "Catatan fokus analisis: {$focusNote}. " : '';
 
         return [
-            'executive_summary' => "{$focusPrefix}Pada Tahun Anggaran {$tahun} ({$s['periode_nama']}), Kwarda Jawa Barat mengelola {$s['total_program']} program kerja dan {$s['total_kegiatan']} rincian kegiatan dengan total pagu NPHD {$paguFmt}. Realisasi penyerapan anggaran tercatat {$serapFmt} ({$s['serapan_persen']}%), sedangkan rata-rata progres fisik pelaksanaan kegiatan berada di {$s['progres_fisik_persen']}%.",
-            'strategic_achievement' => "Seluruh perencanaan TA {$tahun} diselaraskan dengan visi Renstra \"{$visi}\" melalui {$s['bidang_dengan_program']} dari {$s['total_bidang']} bidang pelaksana aktif. Saat ini {$s['program_selesai']} program berstatus Selesai, {$s['program_berjalan']} program Berjalan, dan {$s['program_ditetapkan']} program Ditetapkan menunggu pelaporan berkala.",
+            'executive_summary' => "{$focusPrefix}Pada Tahun Anggaran {$tahun} ({$s['periode_nama']}), Kwarda Jawa Barat mengelola {$s['total_program']} program kerja dan {$s['total_kegiatan']} rincian kegiatan dengan total pagu NPHD {$paguFmt}. Realisasi penyerapan anggaran tercatat {$serapFmt} ({$s['serapan_persen']}%), rata-rata progres fisik berada di {$s['progres_fisik_persen']}%, dengan kelengkapan Output {$outPct}% dan Outcome {$outcomePct}%.",
+            'strategic_achievement' => "Seluruh perencanaan TA {$tahun} diselaraskan dengan visi Renstra \"{$visi}\" melalui {$s['bidang_dengan_program']} dari {$s['total_bidang']} bidang pelaksana aktif. Saat ini {$s['program_selesai']} program berstatus Selesai, {$s['program_berjalan']} program Berjalan, dan {$s['program_ditetapkan']} program Ditetapkan. " . ($topBidang ? "Frekuensi kegiatan terbanyak berada pada {$topBidang['nama']} ({$topBidang['kegiatan_count']} kegiatan)." : ''),
             'financial_performance' => "Dari total plafon hibah NPHD sebesar {$paguFmt}, serapan keuangan mencapai {$serapFmt} ({$s['serapan_persen']}%) dengan saldo sisa {$sisaFmt}. Bidang yang belum mencatat serapan realisasi di sistem: " . ($zeroAbsorptionBidangs ?: 'Tidak ada (seluruh bidang aktif sudah memiliki serapan)') . '.',
-            'program_performance' => "Capaian fisik/output mencatat {$s['kegiatan_selesai']} dari {$s['total_kegiatan']} kegiatan telah tuntas ({$s['kegiatan_belum_selesai']} kegiatan belum selesai). Capaian peserta terdata {$s['capaian_peserta']} dari target {$s['target_peserta']} orang ({$s['peserta_persen']}%).",
-            'challenges_findings' => "Deviasi antara serapan keuangan ({$s['serapan_persen']}%) dan progres fisik ({$s['progres_fisik_persen']}%) sebesar {$deviasi} poin persentase. Pada modul Koordinasi & Tindak Lanjut tercatat {$s['koordinasi']['total']} isu ({$s['koordinasi']['terbuka']} terbuka, {$s['koordinasi']['dalam_proses']} dalam proses, {$s['koordinasi']['selesai']} selesai).",
+            'program_performance' => "Capaian fisik/output mencatat {$s['kegiatan_selesai']} dari {$s['total_kegiatan']} kegiatan telah tuntas ({$s['kegiatan_belum_selesai']} kegiatan belum selesai). Capaian peserta terdata {$s['capaian_peserta']} dari target {$s['target_peserta']} orang ({$s['peserta_persen']}%). Kelengkapan dokumentasi Output tercatat {$outPct}% dan Outcome {$outcomePct}%" . ($topTheme ? ", dengan tema kegiatan paling sering berupa {$topTheme['tema']} ({$topTheme['count']} kegiatan)." : '.'),
+            'challenges_findings' => "Deviasi antara serapan keuangan ({$s['serapan_persen']}%) dan progres fisik ({$s['progres_fisik_persen']}%) sebesar {$deviasi} poin persentase. Sistem mendeteksi {$detectedCount} temuan data (deviasi serapan/fisik atau Output/Outcome belum terisi), dan modul Koordinasi mencatat {$s['koordinasi']['total']} isu ({$s['koordinasi']['terbuka']} terbuka, {$s['koordinasi']['dalam_proses']} dalam proses, {$s['koordinasi']['selesai']} selesai).",
             'strategic_recommendations' => "1) Akselerasi input laporan realisasi & bukti dukung melalui Mode Operator atau akun masing-masing bidang. 2) Prioritaskan penyelesaian {$s['koordinasi']['terbuka']} kendala berstatus terbuka sebelum evaluasi semester. 3) Jaga pemisahan pencatatan serapan keuangan dengan capaian output fisik pada tiap Rakerda.",
             'next_year_planning' => 'Gunakan baseline realisasi TA ' . $tahun . ' dan daftar kegiatan yang mengalami deviasi sebagai dasar penyesuaian pagu indikatif serta jadwal pelaksanaan Renja tahun berikutnya agar penyerapan lebih merata sejak Triwulan I.',
             'cross_program_analysis' => [

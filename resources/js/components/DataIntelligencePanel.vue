@@ -25,6 +25,7 @@ const props = defineProps({
 const toast = useToastStore();
 
 const activeTab = ref(props.initialTab);
+const analyticsView = ref('all'); // 'all' | 'output' | 'frequency' | 'matrix' | 'problems'
 const selectedYear = ref(props.initialYear);
 const years = ref([2025, 2026, 2027, 2028, 2029, 2030]);
 const loading = ref(true);
@@ -88,6 +89,23 @@ const filteredProgramsForKoordinasi = computed(() => {
     if (!koordinasiForm.bidang_id) return progs;
     return progs.filter((p) => p.bidang_id === Number(koordinasiForm.bidang_id));
 });
+
+const consolidation = computed(() => intelligence.value?.consolidation || null);
+const outputOutcome = computed(() => consolidation.value?.output_outcome || {});
+const freqAnalysis = computed(() => consolidation.value?.frequency_analysis || {});
+const perfMatrix = computed(() => consolidation.value?.performance_matrix || {});
+const probAnalysis = computed(() => consolidation.value?.problem_analysis || {});
+
+const maxBidangCount = computed(() => Math.max(1, ...(freqAnalysis.value.by_bidang || []).map((b) => b.kegiatan_count || 0)));
+const maxBulanCount = computed(() => Math.max(1, ...(freqAnalysis.value.by_bulan || []).map((m) => m.count || 0)));
+const maxThemeCount = computed(() => Math.max(1, ...(freqAnalysis.value.top_themes || []).map((t) => t.count || 0)));
+
+const quadrantClasses = {
+    Optimal: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    'Fisik Cepat': 'bg-sky-50 text-sky-700 border-sky-200',
+    'Serapan Tinggi': 'bg-amber-50 text-amber-800 border-amber-200',
+    'Perlu Akselerasi': 'bg-rose-50 text-rose-700 border-rose-200',
+};
 
 function selectReport(rep) {
     selectedReport.value = rep;
@@ -384,6 +402,269 @@ onMounted(fetchAll);
                         <span class="text-sm font-bold text-slate-900 tabular-nums mt-0.5 block">
                             {{ intelligence.consolidation.koordinasi?.terbuka || 0 }} terbuka · {{ intelligence.consolidation.koordinasi?.selesai || 0 }} selesai
                         </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PRESENTATION ANALYTICS: OUTPUT/OUTCOME, FREKUENSI, MATRIKS, MASALAH -->
+            <div v-if="consolidation" class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-5">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">
+                            Analisis Presentasi, Matriks Kinerja &amp; Peta Masalah · TA {{ selectedYear }}
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            Olah data Output/Outcome, frekuensi kegiatan paling sering, matriks kuadran bidang, serta deteksi masalah &amp; deviasi untuk bahan paparan.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button
+                            v-for="opt in [
+                                { id: 'all', label: 'Semua (Paparan)' },
+                                { id: 'output', label: 'Output & Outcome' },
+                                { id: 'frequency', label: 'Frekuensi Kegiatan' },
+                                { id: 'matrix', label: 'Matriks Bidang' },
+                                { id: 'problems', label: `Masalah (${(probAnalysis.detected_count || 0) + (consolidation.koordinasi?.terbuka || 0)})` },
+                            ]"
+                            :key="opt.id"
+                            type="button"
+                            @click="analyticsView = opt.id"
+                            class="rounded-xl px-3 py-1.5 text-xs font-semibold transition"
+                            :class="analyticsView === opt.id ? 'bg-purple-700 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                        >
+                            {{ opt.label }}
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 1. OUTPUT, OUTCOME & DOKUMENTASI -->
+                <div v-if="analyticsView === 'all' || analyticsView === 'output'" class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">1. Capaian Output, Outcome &amp; Dokumentasi</h4>
+                        <span class="text-[11px] text-slate-500">Basis: {{ outputOutcome.total_kegiatan || 0 }} rincian kegiatan</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
+                            <div class="flex items-center justify-between text-xs mb-1.5">
+                                <span class="font-semibold text-slate-700">Kelengkapan Output</span>
+                                <span class="font-bold text-purple-700 tabular-nums">{{ outputOutcome.output_pct || 0 }}%</span>
+                            </div>
+                            <div class="h-2 rounded-full bg-slate-200 overflow-hidden">
+                                <div class="h-full bg-purple-600 rounded-full" :style="{ width: `${Math.min(100, outputOutcome.output_pct || 0)}%` }" />
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1.5">{{ outputOutcome.with_output_count || 0 }} dari {{ outputOutcome.total_kegiatan || 0 }} kegiatan terisi</p>
+                        </div>
+                        <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
+                            <div class="flex items-center justify-between text-xs mb-1.5">
+                                <span class="font-semibold text-slate-700">Kelengkapan Outcome</span>
+                                <span class="font-bold text-emerald-700 tabular-nums">{{ outputOutcome.outcome_pct || 0 }}%</span>
+                            </div>
+                            <div class="h-2 rounded-full bg-slate-200 overflow-hidden">
+                                <div class="h-full bg-emerald-600 rounded-full" :style="{ width: `${Math.min(100, outputOutcome.outcome_pct || 0)}%` }" />
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1.5">{{ outputOutcome.with_outcome_count || 0 }} dari {{ outputOutcome.total_kegiatan || 0 }} kegiatan terisi</p>
+                        </div>
+                        <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
+                            <div class="flex items-center justify-between text-xs mb-1.5">
+                                <span class="font-semibold text-slate-700">Bukti Dokumentasi</span>
+                                <span class="font-bold text-sky-700 tabular-nums">{{ outputOutcome.dokumentasi_pct || 0 }}%</span>
+                            </div>
+                            <div class="h-2 rounded-full bg-slate-200 overflow-hidden">
+                                <div class="h-full bg-sky-600 rounded-full" :style="{ width: `${Math.min(100, outputOutcome.dokumentasi_pct || 0)}%` }" />
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1.5">{{ outputOutcome.with_dokumentasi_count || 0 }} dari {{ outputOutcome.total_kegiatan || 0 }} kegiatan terunggah</p>
+                        </div>
+                    </div>
+
+                    <div v-if="outputOutcome.highlights?.length" class="overflow-x-auto rounded-xl border border-slate-200/80">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                    <th class="py-2.5 px-3">Bidang &amp; Kegiatan</th>
+                                    <th class="py-2.5 px-3">Output Kegiatan</th>
+                                    <th class="py-2.5 px-3">Outcome / Dampak</th>
+                                    <th class="py-2.5 px-3 text-right">Progres</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr v-for="item in outputOutcome.highlights" :key="item.id" class="hover:bg-slate-50/70 align-top">
+                                    <td class="py-2.5 px-3 max-w-[220px]">
+                                        <span class="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">{{ item.bidang_kode }}</span>
+                                        <p class="font-semibold text-slate-900 mt-1">{{ item.kegiatan }}</p>
+                                        <p class="text-[11px] text-slate-500">{{ item.wilayah }}</p>
+                                    </td>
+                                    <td class="py-2.5 px-3 text-slate-700 max-w-[240px]">{{ item.output }}</td>
+                                    <td class="py-2.5 px-3 text-slate-700 max-w-[240px]">{{ item.outcome }}</td>
+                                    <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">
+                                        <span class="font-bold text-slate-900">{{ item.progres }}%</span>
+                                        <span class="block text-[11px] text-purple-700">{{ formatRupiah(item.serapan) }}</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p v-else class="text-xs text-slate-500 rounded-xl bg-slate-50 border border-slate-100 p-4 text-center">
+                        Belum ada isian Output / Outcome pada kegiatan TA {{ selectedYear }}. Data otomatis tampil setelah Bidang atau Operator melengkapi form pelaporan.
+                    </p>
+                </div>
+
+                <!-- 2. FREKUENSI KEGIATAN PALING SERING -->
+                <div v-if="analyticsView === 'all' || analyticsView === 'frequency'" class="space-y-4 pt-2 border-t border-slate-100">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">2. Frekuensi &amp; Sebaran Kegiatan Paling Sering</h4>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <!-- Tema Kegiatan Paling Sering -->
+                        <div class="rounded-xl border border-slate-200/80 p-4 space-y-2.5">
+                            <p class="text-xs font-bold text-slate-900">Tema / Jenis Kegiatan Paling Sering</p>
+                            <div v-if="freqAnalysis.top_themes?.length" class="space-y-2">
+                                <div v-for="t in freqAnalysis.top_themes" :key="t.tema" class="space-y-1">
+                                    <div class="flex justify-between text-xs">
+                                        <span class="text-slate-700 font-medium">{{ t.tema }}</span>
+                                        <span class="font-bold text-slate-900 tabular-nums">{{ t.count }} kegiatan</span>
+                                    </div>
+                                    <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                        <div class="h-full bg-purple-600 rounded-full" :style="{ width: `${Math.round((t.count / maxThemeCount) * 100)}%` }" />
+                                    </div>
+                                </div>
+                            </div>
+                            <p v-else class="text-xs text-slate-500">Belum ada pola tema kegiatan terdeteksi.</p>
+                        </div>
+
+                        <!-- Bidang Paling Aktif -->
+                        <div class="rounded-xl border border-slate-200/80 p-4 space-y-2.5">
+                            <p class="text-xs font-bold text-slate-900">Frekuensi Kegiatan per Bidang</p>
+                            <div v-if="freqAnalysis.by_bidang?.length" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                                <div v-for="b in freqAnalysis.by_bidang" :key="b.bidang_id" class="space-y-1">
+                                    <div class="flex justify-between text-xs gap-2">
+                                        <span class="text-slate-700 font-medium truncate">{{ b.kode }} · {{ b.nama }}</span>
+                                        <span class="font-bold text-slate-900 tabular-nums shrink-0">{{ b.kegiatan_count }} giat</span>
+                                    </div>
+                                    <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                        <div class="h-full bg-indigo-600 rounded-full" :style="{ width: `${Math.round((b.kegiatan_count / maxBidangCount) * 100)}%` }" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sebaran Wilayah -->
+                        <div class="rounded-xl border border-slate-200/80 p-4 space-y-2.5">
+                            <p class="text-xs font-bold text-slate-900">Sebaran Wilayah Pelaksanaan Terbanyak</p>
+                            <div class="space-y-1.5">
+                                <div v-for="w in freqAnalysis.by_wilayah" :key="w.wilayah" class="flex items-center justify-between text-xs py-1 border-b border-slate-100 last:border-0">
+                                    <span class="text-slate-700 font-medium">{{ w.wilayah }}</span>
+                                    <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-800 tabular-nums">{{ w.kegiatan_count }} kegiatan</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Distribusi Bulan Pelaksanaan -->
+                        <div class="rounded-xl border border-slate-200/80 p-4 space-y-2.5">
+                            <p class="text-xs font-bold text-slate-900">Distribusi Bulan Pelaksanaan</p>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                <div v-for="m in freqAnalysis.by_bulan" :key="m.bulan" class="rounded-lg bg-slate-50 border border-slate-100 p-2">
+                                    <div class="flex items-center justify-between text-[11px]">
+                                        <span class="text-slate-600 truncate">{{ m.bulan }}</span>
+                                        <span class="font-bold text-slate-900 tabular-nums">{{ m.count }}</span>
+                                    </div>
+                                    <div class="h-1 rounded-full bg-slate-200 mt-1 overflow-hidden">
+                                        <div class="h-full bg-emerald-600 rounded-full" :style="{ width: `${Math.round((m.count / maxBulanCount) * 100)}%` }" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. MATRIKS KINERJA BIDANG -->
+                <div v-if="analyticsView === 'all' || analyticsView === 'matrix'" class="space-y-4 pt-2 border-t border-slate-100">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">3. Matriks Kinerja Bidang (Serapan Keuangan vs Progres Fisik)</h4>
+                        <div class="flex flex-wrap gap-1.5 text-[11px]">
+                            <span v-for="(cnt, qName) in perfMatrix.quadrant_summary" :key="qName" class="rounded-full border px-2.5 py-0.5 font-semibold" :class="quadrantClasses[qName]">
+                                {{ qName }}: {{ cnt }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-xl border border-slate-200/80">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                    <th class="py-2.5 px-3">Bidang</th>
+                                    <th class="py-2.5 px-3 text-center">Program / Giat</th>
+                                    <th class="py-2.5 px-3 text-right">Pagu NPHD</th>
+                                    <th class="py-2.5 px-3 text-right">Serapan (%)</th>
+                                    <th class="py-2.5 px-3 text-right">Fisik (%)</th>
+                                    <th class="py-2.5 px-3 text-right">Deviasi</th>
+                                    <th class="py-2.5 px-3 text-center">Kuadran</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr v-for="row in perfMatrix.rows" :key="row.kode" class="hover:bg-slate-50/70">
+                                    <td class="py-2.5 px-3">
+                                        <span class="font-bold text-slate-900">{{ row.kode }}</span>
+                                        <span class="block text-[11px] text-slate-500 truncate max-w-[220px]">{{ row.nama }}</span>
+                                    </td>
+                                    <td class="py-2.5 px-3 text-center tabular-nums">{{ row.program_count }} / {{ row.kegiatan_count }}</td>
+                                    <td class="py-2.5 px-3 text-right tabular-nums">{{ formatRupiah(row.pagu) }}</td>
+                                    <td class="py-2.5 px-3 text-right font-bold text-purple-700 tabular-nums">{{ row.serapan_persen }}%</td>
+                                    <td class="py-2.5 px-3 text-right font-bold text-emerald-700 tabular-nums">{{ row.progres_fisik_persen }}%</td>
+                                    <td class="py-2.5 px-3 text-right tabular-nums">{{ row.deviasi }} poin</td>
+                                    <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                                        <span class="inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold" :class="quadrantClasses[row.quadrant]">
+                                            {{ row.quadrant }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 4. PETA MASALAH & DEVIASI -->
+                <div v-if="analyticsView === 'all' || analyticsView === 'problems'" class="space-y-4 pt-2 border-t border-slate-100">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">4. Peta Masalah, Deviasi Data &amp; Kendala Koordinasi</h4>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="rounded-xl border border-slate-200/80 p-4 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <p class="text-xs font-bold text-slate-900">Temuan Otomatis Sistem ({{ probAnalysis.detected_count || 0 }})</p>
+                                <span v-if="probAnalysis.zero_serapan_bidangs?.length" class="text-[11px] font-semibold text-rose-700">
+                                    {{ probAnalysis.zero_serapan_bidangs.length }} bidang 0% serapan
+                                </span>
+                            </div>
+                            <div v-if="probAnalysis.detected_items?.length" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                                <div v-for="(iss, idx) in probAnalysis.detected_items" :key="idx" class="rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 text-xs">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-bold text-slate-900">{{ iss.bidang }} · {{ iss.kategori }}</span>
+                                        <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" :class="iss.severity === 'high' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'">
+                                            {{ iss.severity === 'high' ? 'Prioritas' : 'Perhatian' }}
+                                        </span>
+                                    </div>
+                                    <p class="font-medium text-slate-800 mt-1">{{ iss.kegiatan }}</p>
+                                    <p class="text-[11px] text-slate-600">{{ iss.detail }}</p>
+                                </div>
+                            </div>
+                            <p v-else class="text-xs text-emerald-700 bg-emerald-50 rounded-lg p-3">Tidak ada deviasi atau anomali data yang terdeteksi.</p>
+                        </div>
+
+                        <div class="rounded-xl border border-slate-200/80 p-4 space-y-2.5">
+                            <p class="text-xs font-bold text-slate-900">Kendala Koordinasi Lapangan ({{ consolidation.koordinasi?.total || 0 }})</p>
+                            <div v-if="consolidation.koordinasi?.items?.length" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                                <div v-for="(koor, idx) in consolidation.koordinasi.items" :key="idx" class="rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 text-xs">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-bold text-slate-900">{{ koor.bidang }} · {{ koor.program }}</span>
+                                        <span class="rounded-full border px-2 py-0.5 text-[10px] font-semibold" :class="koordinasiStatusBadges[koor.status] || 'bg-slate-100 text-slate-700'">
+                                            {{ koor.status }}
+                                        </span>
+                                    </div>
+                                    <p class="text-slate-700 mt-1">{{ koor.kendala }}</p>
+                                    <p class="text-[11px] text-slate-500 mt-0.5">Tindak lanjut: {{ koor.tindak_lanjut }} (PIC: {{ koor.pic }})</p>
+                                </div>
+                            </div>
+                            <p v-else class="text-xs text-slate-500 bg-slate-50 rounded-lg p-3">Belum ada catatan kendala koordinasi untuk TA {{ selectedYear }}.</p>
+                        </div>
                     </div>
                 </div>
             </div>
