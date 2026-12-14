@@ -13,15 +13,24 @@ const props = defineProps({
         type: Object,
         default: () => ({}),
     },
+    initialLayer: {
+        type: String,
+        default: 'kwarda',
+    },
+    hideLayerToggle: {
+        type: Boolean,
+        default: false,
+    },
 });
 
+const emit = defineEmits(['layer-change']);
 const toast = useToastStore();
 
 const mapContainer = ref(null);
 const features = ref([]);
 const loadingMap = ref(true);
 
-const activeLayer = ref('kwarda');
+const activeLayer = ref(props.initialLayer);
 const mapMode = ref('perencanaan');
 const focusRegion = ref('all');
 const categoryFilter = ref('all');
@@ -445,6 +454,7 @@ function resetFilters() {
 }
 
 function switchLayer(layer) {
+    emit('layer-change', layer);
     if (activeLayer.value === layer) return;
     activeLayer.value = layer;
     selectedPin.value = null;
@@ -452,7 +462,7 @@ function switchLayer(layer) {
     if (layer === 'kwarda') {
         toast.info('Layer Kwarda aktif', 'Menampilkan sebaran program & pagu tingkat Kwarda Jawa Barat.');
     } else {
-        toast.info('Layer Kwarcab aktif', 'Menampilkan kinerja & potensi 27 Kwartir Cabang Kab/Kota.');
+        toast.info('Membuka Slide Monitoring Kwarcab', 'Menampilkan peta, rincian jawaban formulir, dan pelaporan realisasi 27 Kwarcab.');
     }
 }
 
@@ -613,7 +623,7 @@ onBeforeUnmount(() => {
         <!-- Layer Switcher + Toolbar -->
         <div class="px-5 sm:px-6 py-3 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center gap-3 justify-between">
             <div class="flex flex-wrap items-center gap-2">
-                <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl p-1 text-[11px] font-bold shadow-2xs">
+                <div v-if="!hideLayerToggle" class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl p-1 text-[11px] font-bold shadow-2xs">
                     <button
                         type="button"
                         @click="switchLayer('kwarda')"

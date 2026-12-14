@@ -50,6 +50,8 @@ Route::middleware(['auth:sanctum', 'role:admin,super_admin'])
         Route::get('/intelligence/{report}/pdf', [IntelligenceController::class, 'downloadPdf'])->name('intelligence.pdf');
 
         Route::get('/kwarcab', [KwarcabController::class, 'index'])->name('kwarcab.index');
+        Route::get('/kwarcab/monitoring', [KwarcabController::class, 'monitoring'])->name('kwarcab.monitoring');
+        Route::put('/kwarcab/submissions/{submission}/realisasi', [KwarcabController::class, 'updateRealisasi'])->name('kwarcab.submissions.realisasi');
         Route::post('/kwarcab/forms', [KwarcabController::class, 'storeForm'])->name('kwarcab.forms.store');
         Route::put('/kwarcab/forms/{form}', [KwarcabController::class, 'updateForm'])->name('kwarcab.forms.update');
         Route::delete('/kwarcab/forms/{form}', [KwarcabController::class, 'destroyForm'])->name('kwarcab.forms.destroy');

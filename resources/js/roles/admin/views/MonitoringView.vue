@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import AdminLayout from '../layouts/AdminLayout.vue';
 import BidangPerformanceGrid from '../components/BidangPerformanceGrid.vue';
 import JawaBaratMap from '../components/JawaBaratMap.vue';
+import MonitoringKwarcabSlide from '../components/MonitoringKwarcabSlide.vue';
 import api from '@/lib/axios';
 import { useToastStore } from '@/stores/toast';
 
@@ -18,6 +19,11 @@ const selectedBidang = ref('all');
 const selectedProgram = ref('all');
 const selectedWilayah = ref('all');
 const activeTab = ref('dashboard');
+const showKwarcabSlide = ref(false);
+
+function handleMapLayerChange(layer) {
+    showKwarcabSlide.value = layer === 'kwarcab';
+}
 
 const years = ref([2026, 2027, 2028, 2029]);
 
@@ -279,6 +285,13 @@ onMounted(() => fetchMonitoring(false));
 
             <!-- TAB 1: MONITORING DASHBOARD -->
             <template v-if="activeTab === 'dashboard'">
+                <MonitoringKwarcabSlide
+                    v-if="showKwarcabSlide"
+                    :tahun="selectedYear"
+                    @close="showKwarcabSlide = false"
+                    @updated="fetchMonitoring(false)"
+                />
+                <template v-else>
                 <!-- 4 KPI Cards -->
                 <div v-if="monitoring?.kpi" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
@@ -748,6 +761,7 @@ onMounted(() => fetchMonitoring(false));
                 <JawaBaratMap
                     :wilayah-stats="monitoring?.wilayah_stats || {}"
                     :kwarcab-stats="monitoring?.kwarcab_stats || {}"
+                    @layer-change="handleMapLayerChange"
                 />
 
                 <!-- Laju Kinerja & Animasi per Bidang Pelaksana -->
@@ -755,6 +769,7 @@ onMounted(() => fetchMonitoring(false));
                     :items="monitoring?.bidang_performance || []"
                     @filter-bidang="handleFilterByBidang"
                 />
+                </template>
             </template>
 
             <!-- TAB 2-5: FOCUSED DETAIL TABLES -->

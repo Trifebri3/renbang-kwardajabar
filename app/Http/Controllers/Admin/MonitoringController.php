@@ -361,13 +361,18 @@ class MonitoringController extends Controller
             $progres = (int) round($rows->avg('progres_persen'));
             $cat = $this->resolveSundaCategory($progres);
 
+            $anggaranCabang = (int) $rows->sum('anggaran_cabang');
+            $realisasiCabang = (int) $rows->sum('realisasi_cabang');
+
             $stats[$nama] = [
                 'nama' => $nama,
                 'kwarcab' => "Kwarcab {$nama}",
                 'gudep' => (int) $rows->max('gudep_count'),
                 'kegiatan' => (int) $rows->sum('kegiatan_count'),
-                'anggaran_cabang' => (int) $rows->sum('anggaran_cabang'),
-                'realisasi_cabang' => (int) $rows->sum('realisasi_cabang'),
+                'anggaran_cabang' => $anggaranCabang,
+                'realisasi_cabang' => $realisasiCabang,
+                'anggaran_pagu' => $anggaranCabang,
+                'anggaran_serapan' => $realisasiCabang,
                 'progres' => $progres,
                 'kategori' => $cat['key'],
                 'kategori_label' => $cat['label'],
