@@ -202,9 +202,9 @@ class PublicDataController extends Controller
         return response()->json([
             'data' => [
                 'highlights' => [
-                    ['label' => 'Capaian Peserta Tercatat', 'value' => number_format($totalBeneficiaries, 0, ',', '.'), 'note' => 'Agregat peserta kegiatan'],
+                    ['label' => 'Capaian Peserta', 'value' => number_format($totalBeneficiaries, 0, ',', '.'), 'note' => 'Total peserta kegiatan'],
                     ['label' => 'Bidang Aktif', 'value' => (string) $bidangs->count(), 'note' => 'Bidang pelaksana Kwarda'],
-                    ['label' => 'Total Program Publik', 'value' => (string) $programs->count(), 'note' => 'Terdata di REN BANG'],
+                    ['label' => 'Program Kerja', 'value' => (string) $programs->count(), 'note' => 'Program terdaftar di RENBANG'],
                     ['label' => 'Rata-rata Progres', 'value' => $avgCompletion.'%', 'note' => 'Capaian pelaksanaan kegiatan'],
                 ],
                 'by_bidang' => $byBidang,
@@ -226,9 +226,9 @@ class PublicDataController extends Controller
         return response()->json([
             'data' => [
                 'name' => 'Kwartir Daerah Gerakan Pramuka Jawa Barat',
-                'portal_name' => 'REN BANG Public Portal',
-                'tagline' => 'Connecting Programs, Mapping Impact, Empowering Communities.',
-                'description' => 'Portal transparansi kegiatan dan informasi pembangunan Kwartir Daerah Gerakan Pramuka Jawa Barat yang terintegrasi langsung dengan REN BANG System.',
+                'portal_name' => 'RENBANG Kwarda Jawa Barat',
+                'tagline' => 'Satyaku Kudarmakan, Darmaku Kubaktikan.',
+                'description' => 'Kwartir Daerah Gerakan Pramuka Jawa Barat membina generasi muda dan menggerakkan pengabdian masyarakat di 27 Kwartir Cabang se-Jawa Barat.',
                 'vision' => '',
                 'missions' => [],
                 'bidang_list' => $bidangs,
