@@ -11,6 +11,7 @@ const selectedYear = ref(2026);
 const selectedBidang = ref('all');
 const years = ref([2025, 2026, 2027, 2028, 2029, 2030]);
 const activeTab = ref('program');
+const roadmapMode = ref('renstra'); // 'renstra' | 'tahunan'
 const selectedProgram = ref(null);
 const loading = ref(true);
 const saving = ref(false);
@@ -70,6 +71,73 @@ const allKegiatan = computed(() => {
         });
     });
     return list;
+});
+
+const monthsShort = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+function parseMonthSpan(waktuText) {
+    const raw = (waktuText || '').toLowerCase();
+    const map = [
+        ['jan', 0], ['feb', 1], ['mar', 2], ['apr', 3],
+        ['mei', 4], ['may', 4], ['jun', 5], ['jul', 6],
+        ['agu', 7], ['aug', 7], ['sep', 8], ['okt', 9],
+        ['oct', 9], ['nov', 10], ['des', 11], ['dec', 11],
+    ];
+    if (raw.includes('sepanjang') || raw.includes('januari - desember') || raw.includes('januari–desember') || raw.includes('berkala')) {
+        return { start: 0, end: 11 };
+    }
+    if (raw.includes('semester i') && !raw.includes('semester ii')) return { start: 0, end: 5 };
+    if (raw.includes('semester ii')) return { start: 6, end: 11 };
+    if (raw.includes('triwulan i') && !raw.includes('ii') && !raw.includes('iv')) return { start: 0, end: 2 };
+    if (raw.includes('triwulan ii') && !raw.includes('iii')) return { start: 3, end: 5 };
+    if (raw.includes('triwulan iii')) return { start: 6, end: 8 };
+    if (raw.includes('triwulan iv')) return { start: 9, end: 11 };
+
+    const found = [];
+    map.forEach(([token, idx]) => {
+        const pos = raw.indexOf(token);
+        if (pos !== -1) found.push({ pos, idx });
+    });
+    found.sort((a, b) => a.pos - b.pos);
+    if (found.length >= 2) {
+        const start = found[0].idx;
+        const end = found[found.length - 1].idx;
+        return { start: Math.min(start, end), end: Math.max(start, end) };
+    }
+    if (found.length === 1) {
+        return { start: found[0].idx, end: found[0].idx };
+    }
+    return { start: 0, end: 11 };
+}
+
+const annualRoadmapByBidang = computed(() => {
+    const groups = {};
+    (perencanaan.value?.items || []).forEach((prog) => {
+        const key = prog.bidang || 'Bidang';
+        if (!groups[key]) {
+            groups[key] = {
+                bidang: key,
+                kode: prog.bidang_kode || '-',
+                total_nphd: 0,
+                programs: [],
+            };
+        }
+        const spans = (prog.kegiatan_items || []).map((k) => parseMonthSpan(k.waktu));
+        const progStart = spans.length ? Math.min(...spans.map((s) => s.start)) : 0;
+        const progEnd = spans.length ? Math.max(...spans.map((s) => s.end)) : 11;
+
+        groups[key].total_nphd += prog.bantuan_nphd || 0;
+        groups[key].programs.push({
+            ...prog,
+            start: progStart,
+            end: progEnd,
+            kegiatans_timeline: (prog.kegiatan_items || []).map((k) => ({
+                ...k,
+                ...parseMonthSpan(k.waktu),
+            })),
+        });
+    });
+    return Object.values(groups);
 });
 
 async function fetchPerencanaan(notify = false) {
@@ -830,126 +898,279 @@ onMounted(() => fetchPerencanaan(false));
                 </div>
             </div>
 
-            <!-- TAB 4: ROADMAP MANAGEMENT & STUDIO (ACUAN RENSTRA 2025-2030) -->
+            <!-- TAB 4: ROADMAP MANAGEMENT & STUDIO -->
             <div v-else class="space-y-5">
-                <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div>
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-purple-700">
-                            {{ perencanaan?.active_periode?.nama || 'Masa Bakti 2025–2030' }} · Acuan Renstra Resmi
-                        </p>
-                        <h2 class="text-lg font-bold text-slate-900 mt-1">
-                            Roadmap Strategis: “{{ perencanaan?.active_periode?.renstra?.visi || 'Pancawaluya Ngajati Diri, Pramuka Jabar Istimewa' }}”
-                        </h2>
-                        <p class="text-xs text-slate-500 mt-0.5">
-                            {{ perencanaan?.active_periode?.renstra?.tagline || 'Cageur • Bageur • Bener • Pinter • Singer' }}
-                        </p>
-                    </div>
-                    <button
-                        type="button"
-                        @click="printRoadmapPdf"
-                        class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition self-start sm:self-auto shrink-0"
-                    >
-                        Cetak Roadmap PDF
-                    </button>
-                </div>
+                <!-- Executive Roadmap Hero Banner -->
+                <div class="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-purple-950 text-white p-5 sm:p-7 shadow-sm space-y-5">
+                    <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+                        <div class="space-y-1.5">
+                            <p class="text-[11px] font-bold uppercase tracking-widest text-purple-200">
+                                Roadmap Studio · {{ perencanaan?.active_periode?.nama || 'Masa Bakti 2025–2030' }}
+                            </p>
+                            <h2 class="text-xl sm:text-2xl font-bold leading-snug">
+                                “{{ perencanaan?.active_periode?.renstra?.visi || 'Pancawaluya Ngajati Diri, Pramuka Jabar Istimewa' }}”
+                            </h2>
+                            <p class="text-xs sm:text-sm text-slate-300">
+                                {{ perencanaan?.active_periode?.renstra?.tagline || 'Cageur • Bageur • Bener • Pinter • Singer' }}
+                            </p>
+                        </div>
 
-                <!-- Baseline & Data Dasar -->
-                <div v-if="perencanaan?.active_periode?.renstra?.roadmap_data?.baseline" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
-                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Jaringan Wilayah</p>
-                        <p class="text-2xl font-bold text-slate-900 mt-1.5">
-                            {{ perencanaan.active_periode.renstra.roadmap_data.baseline.kwarcab }} Kwarcab
-                        </p>
-                        <p class="text-xs text-slate-500 mt-1">
-                            {{ perencanaan.active_periode.renstra.roadmap_data.baseline.bidang }} Bidang Kwarda Jawa Barat
-                        </p>
-                    </div>
-                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
-                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Anggota Terdata</p>
-                        <p class="text-2xl font-bold text-purple-600 mt-1.5 tabular-nums">
-                            {{ perencanaan.active_periode.renstra.roadmap_data.baseline.anggota_terdata }}
-                        </p>
-                        <p class="text-xs text-slate-500 mt-1">
-                            {{ perencanaan.active_periode.renstra.roadmap_data.baseline.catatan_anggota }}
-                        </p>
-                    </div>
-                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
-                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Rumus &amp; Kontrol Monev</p>
-                        <p class="text-sm font-bold text-slate-900 mt-2">
-                            {{ perencanaan.active_periode.renstra.roadmap_data.kontrol_monev?.rumus }}
-                        </p>
-                        <p class="text-xs text-slate-500 mt-1">
-                            {{ perencanaan.active_periode.renstra.roadmap_data.kontrol_monev?.frekuensi }}
-                        </p>
-                    </div>
-                </div>
-
-                <!-- 4 Fase Penahapan Visual (2025-2030) -->
-                <div v-if="perencanaan?.active_periode?.renstra?.roadmap_data?.penahapan?.length" class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-4">
-                    <div>
-                        <h3 class="text-base font-bold text-slate-900">Penahapan Roadmap Masa Bakti 2025–2030</h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Alur bertahap dari fondasi organisasi hingga evaluasi akhir masa bakti.</p>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div
-                            v-for="(fase, idx) in perencanaan.active_periode.renstra.roadmap_data.penahapan"
-                            :key="fase.fase"
-                            class="rounded-xl border border-slate-200/80 p-4 bg-slate-50/50 space-y-2"
-                        >
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="rounded-md bg-slate-900 text-white px-2 py-0.5 text-[10px] font-bold">{{ fase.periode }}</span>
-                                <span class="text-[11px] font-bold text-purple-700">Tahap {{ idx + 1 }}</span>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <div class="inline-flex rounded-xl bg-white/10 border border-white/15 p-1">
+                                <button
+                                    type="button"
+                                    @click="roadmapMode = 'renstra'"
+                                    :class="[
+                                        'rounded-lg px-3 py-1.5 text-xs font-semibold transition',
+                                        roadmapMode === 'renstra' ? 'bg-purple-700 text-white shadow-2xs' : 'text-slate-200 hover:text-white',
+                                    ]"
+                                >
+                                    Standar Renstra (2025–2030)
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="roadmapMode = 'tahunan'"
+                                    :class="[
+                                        'rounded-lg px-3 py-1.5 text-xs font-semibold transition',
+                                        roadmapMode === 'tahunan' ? 'bg-purple-700 text-white shadow-2xs' : 'text-slate-200 hover:text-white',
+                                    ]"
+                                >
+                                    Roadmap Per Tahun ({{ selectedYear }})
+                                </button>
                             </div>
-                            <p class="text-sm font-bold text-slate-900">{{ fase.fase }}</p>
-                            <p class="text-xs text-slate-600 leading-relaxed">{{ fase.fokus }}</p>
-                        </div>
-                    </div>
-                </div>
 
-                <!-- Matriks Sasaran Strategis & Program Prioritas 2027 -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-                        <div class="px-6 py-4 border-b border-slate-100">
-                            <h3 class="text-sm font-bold text-slate-900">Program Prioritas 2027 per Sasaran Strategis</h3>
-                            <p class="text-xs text-slate-500 mt-0.5">Ekstraksi Bab V Renstra Kwarda Jawa Barat.</p>
-                        </div>
-                        <div class="divide-y divide-slate-100 text-xs">
-                            <div
-                                v-for="(prog, idx) in perencanaan?.active_periode?.renstra?.roadmap_data?.program_prioritas_2027 || []"
-                                :key="idx"
-                                class="px-6 py-3 flex items-start justify-between gap-4 hover:bg-slate-50/70"
+                            <button
+                                type="button"
+                                @click="printRoadmapPdf"
+                                class="rounded-xl bg-white text-slate-900 px-3.5 py-2 text-xs font-semibold hover:bg-slate-100 transition"
                             >
-                                <div class="flex items-start gap-2.5">
-                                    <span class="rounded bg-slate-900 text-white px-1.5 py-0.5 text-[10px] font-bold shrink-0 mt-0.5">{{ prog.sasaran }}</span>
-                                    <span class="font-medium text-slate-900">{{ prog.program }}</span>
-                                </div>
-                                <span class="text-purple-700 font-semibold text-right shrink-0">{{ prog.jadwal }}</span>
-                            </div>
+                                Cetak PDF
+                            </button>
                         </div>
                     </div>
 
-                    <div class="lg:col-span-5 space-y-5">
-                        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-3">
-                            <h3 class="text-sm font-bold text-slate-900">Agenda Kwarnas 2027 (Sinkronisasi)</h3>
+                    <!-- 4 Pilar Strategi Chips -->
+                    <div v-if="perencanaan?.active_periode?.renstra?.pilar_strategi?.length" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 border-t border-white/10">
+                        <div
+                            v-for="pilar in perencanaan.active_periode.renstra.pilar_strategi"
+                            :key="pilar.nomor"
+                            class="rounded-xl bg-white/10 border border-white/10 px-3.5 py-2.5"
+                        >
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-purple-200">Pilar {{ pilar.nomor }}</p>
+                            <p class="text-xs font-bold text-white mt-0.5">{{ pilar.judul }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MODE 1: STANDAR RENSTRA (2025-2030) -->
+                <template v-if="roadmapMode === 'renstra'">
+                    <!-- Baseline & Data Dasar -->
+                    <div v-if="perencanaan?.active_periode?.renstra?.roadmap_data?.baseline" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Jaringan Wilayah</p>
+                            <p class="text-2xl font-bold text-slate-900 mt-1.5">
+                                {{ perencanaan.active_periode.renstra.roadmap_data.baseline.kwarcab }} Kwarcab
+                            </p>
+                            <p class="text-xs text-slate-500 mt-1">
+                                {{ perencanaan.active_periode.renstra.roadmap_data.baseline.bidang }} Bidang Kwarda Jawa Barat
+                            </p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Anggota Terdata</p>
+                            <p class="text-2xl font-bold text-purple-700 mt-1.5 tabular-nums">
+                                {{ perencanaan.active_periode.renstra.roadmap_data.baseline.anggota_terdata }}
+                            </p>
+                            <p class="text-xs text-slate-500 mt-1">
+                                {{ perencanaan.active_periode.renstra.roadmap_data.baseline.catatan_anggota }}
+                            </p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Rumus &amp; Kontrol Monev</p>
+                            <p class="text-sm font-bold text-slate-900 mt-2">
+                                {{ perencanaan.active_periode.renstra.roadmap_data.kontrol_monev?.rumus }}
+                            </p>
+                            <p class="text-xs text-slate-500 mt-1">
+                                {{ perencanaan.active_periode.renstra.roadmap_data.kontrol_monev?.frekuensi }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 4 Fase Penahapan Visual Timeline (2025-2030) -->
+                    <div v-if="perencanaan?.active_periode?.renstra?.roadmap_data?.penahapan?.length" class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-5">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Arsitektur Penahapan Roadmap (2025–2030)</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Alur bertahap 4 fase dari fondasi organisasi hingga evaluasi akhir masa bakti.</p>
+                        </div>
+                        <div class="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div
-                                v-for="ag in perencanaan?.active_periode?.renstra?.roadmap_data?.agenda_kwarnas_2027 || []"
-                                :key="ag.nama"
-                                class="rounded-xl border border-slate-200/80 p-3 space-y-1"
+                                v-for="(fase, idx) in perencanaan.active_periode.renstra.roadmap_data.penahapan"
+                                :key="fase.fase"
+                                class="relative rounded-2xl border border-slate-200/90 p-4 bg-slate-50/60 hover:border-purple-300 transition space-y-2.5"
                             >
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="text-xs font-bold text-slate-900">{{ ag.nama }}</span>
-                                    <span class="text-[10px] font-semibold text-purple-700 shrink-0">{{ ag.jadwal }}</span>
+                                    <span class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 text-white px-2.5 py-1 text-[11px] font-bold">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-purple-400" />
+                                        {{ fase.periode }}
+                                    </span>
+                                    <span class="text-[11px] font-bold text-purple-700">Tahap {{ idx + 1 }}</span>
                                 </div>
-                                <p class="text-[11px] text-slate-500">{{ ag.sifat }}</p>
+                                <p class="text-sm font-bold text-slate-900">{{ fase.fase }}</p>
+                                <p class="text-xs text-slate-600 leading-relaxed">{{ fase.fokus }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5 Sasaran Strategis & IKU -->
+                    <div v-if="perencanaan?.active_periode?.renstra?.sasaran_strategis?.length" class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Matriks Sasaran Strategis &amp; Indikator Kinerja Utama (IKU)</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Acuan capaian strategis Renstra 2025–2030.</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                            <div
+                                v-for="ss in perencanaan.active_periode.renstra.sasaran_strategis"
+                                :key="ss.kode"
+                                class="rounded-xl border border-slate-200/80 p-4 space-y-2 bg-slate-50/40"
+                            >
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="rounded-md bg-purple-700 text-white px-2 py-0.5 text-[10px] font-bold">{{ ss.kode }}</span>
+                                    <span class="text-[10px] font-semibold text-slate-500 truncate">{{ ss.pilar }}</span>
+                                </div>
+                                <p class="text-sm font-bold text-slate-900">{{ ss.judul }}</p>
+                                <p class="text-xs text-slate-600 leading-relaxed">{{ ss.deskripsi }}</p>
+                                <div class="pt-2 border-t border-slate-200/70 text-[11px]">
+                                    <span class="font-semibold text-purple-700">IKU:</span>
+                                    <span class="text-slate-700 ml-1">{{ ss.iku }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Matriks Program Prioritas 2027 & Agenda Kwarnas -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+                            <div class="px-6 py-4 border-b border-slate-100">
+                                <h3 class="text-sm font-bold text-slate-900">Program Prioritas 2027 per Sasaran Strategis</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Ekstraksi Bab V Renstra Kwarda Jawa Barat.</p>
+                            </div>
+                            <div class="divide-y divide-slate-100 text-xs">
+                                <div
+                                    v-for="(prog, idx) in perencanaan?.active_periode?.renstra?.roadmap_data?.program_prioritas_2027 || []"
+                                    :key="idx"
+                                    class="px-6 py-3 flex items-start justify-between gap-4 hover:bg-slate-50/70"
+                                >
+                                    <div class="flex items-start gap-2.5">
+                                        <span class="rounded bg-slate-900 text-white px-1.5 py-0.5 text-[10px] font-bold shrink-0 mt-0.5">{{ prog.sasaran }}</span>
+                                        <span class="font-medium text-slate-900">{{ prog.program }}</span>
+                                    </div>
+                                    <span class="text-purple-700 font-semibold text-right shrink-0">{{ prog.jadwal }}</span>
+                                </div>
                             </div>
                         </div>
 
-                        <div v-if="perencanaan?.active_periode?.renstra?.roadmap_data?.baseline?.catatan_dokumen" class="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 text-xs text-amber-900 leading-relaxed">
-                            <strong>Catatan Penyusunan:</strong>
-                            {{ perencanaan.active_periode.renstra.roadmap_data.baseline.catatan_dokumen }}
+                        <div class="lg:col-span-5 space-y-5">
+                            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-3">
+                                <h3 class="text-sm font-bold text-slate-900">Agenda Kwarnas 2027 (Sinkronisasi)</h3>
+                                <div
+                                    v-for="ag in perencanaan?.active_periode?.renstra?.roadmap_data?.agenda_kwarnas_2027 || []"
+                                    :key="ag.nama"
+                                    class="rounded-xl border border-slate-200/80 p-3 space-y-1"
+                                >
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-bold text-slate-900">{{ ag.nama }}</span>
+                                        <span class="text-[10px] font-semibold text-purple-700 shrink-0">{{ ag.jadwal }}</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500">{{ ag.sifat }}</p>
+                                </div>
+                            </div>
+
+                            <div v-if="perencanaan?.active_periode?.renstra?.roadmap_data?.baseline?.catatan_dokumen" class="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 text-xs text-amber-900 leading-relaxed">
+                                <strong>Catatan Penyusunan:</strong>
+                                {{ perencanaan.active_periode.renstra.roadmap_data.baseline.catatan_dokumen }}
+                            </div>
                         </div>
                     </div>
-                </div>
+                </template>
+
+                <!-- MODE 2: ROADMAP PER TAHUN (TIMELINE RENJA / NPHD) -->
+                <template v-else>
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+                        <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">
+                                    Timeline Roadmap Pelaksanaan Tahun {{ selectedYear }}
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-0.5">
+                                    Jadwal bulanan (Jan–Des) seluruh program &amp; kegiatan NPHD per Bidang pada Renja {{ selectedYear }}.
+                                </p>
+                            </div>
+                            <span class="rounded-lg bg-purple-50 border border-purple-200 px-3 py-1.5 text-xs font-bold text-purple-800 self-start sm:self-auto">
+                                {{ perencanaan?.summary?.total_rencana || 0 }} Program · {{ perencanaan?.summary?.total_kegiatan || 0 }} Kegiatan
+                            </span>
+                        </div>
+
+                        <div v-if="annualRoadmapByBidang.length" class="divide-y divide-slate-100">
+                            <div v-for="group in annualRoadmapByBidang" :key="group.kode" class="p-5 sm:p-6 space-y-4">
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="rounded-md bg-slate-900 text-white px-2 py-0.5 text-[10px] font-bold">{{ group.kode }}</span>
+                                        <h4 class="text-sm font-bold text-slate-900">{{ group.bidang }}</h4>
+                                    </div>
+                                    <span class="text-xs font-semibold text-purple-700 tabular-nums">
+                                        Alokasi NPHD: {{ formatRupiah(group.total_nphd) }}
+                                    </span>
+                                </div>
+
+                                <div class="overflow-x-auto">
+                                    <div class="min-w-[720px] space-y-2">
+                                        <!-- Month Header -->
+                                        <div class="grid grid-cols-12 gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 pl-[240px]">
+                                            <div v-for="m in monthsShort" :key="m" class="text-center">{{ m }}</div>
+                                        </div>
+
+                                        <!-- Program & Kegiatan Gantt Rows -->
+                                        <div v-for="prog in group.programs" :key="prog.id" class="space-y-1.5 rounded-xl bg-slate-50/70 border border-slate-100 p-3">
+                                            <div class="flex items-center gap-3">
+                                                <div class="w-[228px] shrink-0 pr-2">
+                                                    <p class="text-xs font-bold text-slate-900 line-clamp-1" :title="prog.nama_rencana">{{ prog.nama_rencana }}</p>
+                                                    <p class="text-[11px] text-purple-700 font-medium tabular-nums">{{ formatRupiah(prog.bantuan_nphd) }}</p>
+                                                </div>
+                                                <div class="flex-1 grid grid-cols-12 gap-1 items-center">
+                                                    <div
+                                                        v-for="(_, mIdx) in monthsShort"
+                                                        :key="mIdx"
+                                                        class="h-5 rounded"
+                                                        :class="mIdx >= prog.start && mIdx <= prog.end ? 'bg-slate-900' : 'bg-slate-200/50'"
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div v-for="keg in prog.kegiatans_timeline" :key="keg.id" class="flex items-center gap-3 pl-2">
+                                                <div class="w-[220px] shrink-0 pr-2">
+                                                    <p class="text-[11px] text-slate-700 line-clamp-1" :title="keg.nama">• {{ keg.nama }}</p>
+                                                    <p class="text-[10px] text-slate-400">{{ keg.waktu }} · {{ formatRupiah(keg.bantuan_nphd) }}</p>
+                                                </div>
+                                                <div class="flex-1 grid grid-cols-12 gap-1 items-center">
+                                                    <div
+                                                        v-for="(_, mIdx) in monthsShort"
+                                                        :key="mIdx"
+                                                        class="h-3 rounded-sm"
+                                                        :class="mIdx >= keg.start && mIdx <= keg.end ? 'bg-purple-600' : 'bg-slate-200/40'"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-else class="p-8 text-center space-y-2">
+                            <p class="text-sm font-semibold text-slate-700">Belum ada program terdaftar pada Renja {{ selectedYear }}.</p>
+                            <p class="text-xs text-slate-500">Pilih tahun <strong>Renja 2026</strong> di filter atas untuk melihat timeline NPHD TA 2026, atau tambahkan program baru.</p>
+                        </div>
+                    </div>
+                </template>
             </div>
         </div>
 
