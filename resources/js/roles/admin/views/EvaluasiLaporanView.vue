@@ -22,6 +22,7 @@ const submodules = [
     { key: 'dampak', label: 'Hasil & Dampak' },
     { key: 'manajemen', label: 'Tinjauan Manajemen' },
     { key: 'laporan', label: 'Laporan & Jejak Audit' },
+    { key: 'datascience', label: 'Data Sains, NLP & Systems Thinking' },
 ];
 
 const statusClasses = {
@@ -561,6 +562,151 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
                         </table>
                     </div>
                     <p v-else class="p-6 text-xs text-slate-500">Belum ada riwayat evaluasi untuk tahun {{ selectedYear }}.</p>
+                </div>
+            </div>
+
+            <!-- SUBMODUL 7: DATA SAINS, NLP, SENTIMEN, PREDIKSI & SYSTEMS THINKING -->
+            <div v-else-if="activeSubmodule === 'datascience' && evaluasi?.data_science" class="space-y-5">
+                <div class="rounded-2xl bg-gradient-to-r from-slate-900 to-purple-950 text-white p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-purple-200">
+                            Python Data Science · NLP Bahasa Indonesia · Systems Thinking
+                        </p>
+                        <h2 class="text-lg sm:text-xl font-bold mt-1">
+                            Analitik Cerdas &amp; Rekomendasi Efisiensi (Bahasa Sederhana)
+                        </h2>
+                        <p class="text-xs text-slate-300 mt-1">
+                            Mengolah seluruh data program, koordinasi, dan laporan Kwarcab menjadi insight praktis yang mudah dipahami pimpinan.
+                        </p>
+                    </div>
+                    <span class="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-semibold text-purple-100">
+                        Engine: {{ evaluasi.data_science.engine }}
+                    </span>
+                </div>
+
+                <!-- 3 Kartu Utama: Prediksi, Sentimen NLP, Indeks Efisiensi -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <!-- Prediksi -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-purple-700">Prediksi &amp; Tren</span>
+                            <span class="rounded-full bg-purple-50 px-2.5 py-0.5 text-[11px] font-semibold text-purple-800">
+                                {{ evaluasi.data_science.forecast.arah_tren }}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 bg-slate-50 rounded-xl p-3">
+                            <div>
+                                <p class="text-[10px] text-slate-400 uppercase font-semibold">Proyeksi Serapan {{ evaluasi.data_science.forecast.target_tahun }}</p>
+                                <p class="text-xl font-bold text-slate-900 tabular-nums">{{ evaluasi.data_science.forecast.prediksi_serapan_persen }}%</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-slate-400 uppercase font-semibold">Proyeksi Fisik {{ evaluasi.data_science.forecast.target_tahun }}</p>
+                                <p class="text-xl font-bold text-purple-700 tabular-nums">{{ evaluasi.data_science.forecast.prediksi_progres_persen }}%</p>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-700 leading-relaxed">
+                            <strong class="text-slate-900">Artinya:</strong> {{ evaluasi.data_science.forecast.penjelasan_mudah }}
+                        </p>
+                        <p class="text-[11px] text-slate-400">Metode: {{ evaluasi.data_science.forecast.metode }}</p>
+                    </div>
+
+                    <!-- Sentimen & NLP -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-purple-700">Sentimen &amp; NLP Teks</span>
+                            <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-800">
+                                {{ evaluasi.data_science.nlp_sentiment.label }}
+                            </span>
+                        </div>
+                        <div class="flex items-baseline gap-2 bg-slate-50 rounded-xl p-3">
+                            <p class="text-2xl font-bold text-slate-900 tabular-nums">{{ evaluasi.data_science.nlp_sentiment.score }}</p>
+                            <span class="text-xs text-slate-500">skala -100 s.d. +100 ({{ evaluasi.data_science.nlp_sentiment.positif_count }} positif · {{ evaluasi.data_science.nlp_sentiment.negatif_count }} risiko)</span>
+                        </div>
+                        <p class="text-xs text-slate-700 leading-relaxed">
+                            <strong class="text-slate-900">Artinya:</strong> {{ evaluasi.data_science.nlp_sentiment.penjelasan_mudah }}
+                        </p>
+                        <div v-if="evaluasi.data_science.nlp_sentiment.top_topics?.length" class="flex flex-wrap gap-1.5 pt-1">
+                            <span
+                                v-for="t in evaluasi.data_science.nlp_sentiment.top_topics.slice(0, 6)"
+                                :key="t.kata"
+                                class="rounded-full bg-purple-50 border border-purple-100 px-2.5 py-0.5 text-[11px] font-medium text-purple-800"
+                            >
+                                #{{ t.kata }} ({{ t.frekuensi }})
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Efisiensi & Deteksi Anomali -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-purple-700">Indeks Efisiensi &amp; Anomali</span>
+                            <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-800">
+                                Z-Score Check
+                            </span>
+                        </div>
+                        <div class="bg-slate-50 rounded-xl p-3">
+                            <p class="text-[10px] text-slate-400 uppercase font-semibold">Rata-rata Efisiensi Organisasi</p>
+                            <p class="text-2xl font-bold text-slate-900 tabular-nums">{{ evaluasi.data_science.efficiency_anomalies.rata_efisiensi }} <span class="text-xs font-normal text-slate-500">/ 100</span></p>
+                        </div>
+                        <p class="text-xs text-slate-700 leading-relaxed">
+                            <strong class="text-slate-900">Artinya:</strong> {{ evaluasi.data_science.efficiency_anomalies.penjelasan_mudah }}
+                        </p>
+                        <div v-if="evaluasi.data_science.efficiency_anomalies.anomali?.length" class="space-y-1.5 pt-1">
+                            <div
+                                v-for="(an, idx) in evaluasi.data_science.efficiency_anomalies.anomali"
+                                :key="idx"
+                                class="rounded-lg border border-amber-200 bg-amber-50/60 p-2.5 text-[11px] text-amber-900"
+                            >
+                                <strong>{{ an.bidang }} ({{ an.jenis }}):</strong> {{ an.detail }} — <em>{{ an.saran_mudah }}</em>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Systems Thinking: Program Serupa & Rekomendasi Sinergi -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-purple-700">Systems Thinking · Deteksi Kemiripan TF-IDF &amp; Cosine Similarity</p>
+                        <h3 class="text-base font-bold text-slate-900 mt-0.5">Peluang Sinergi Program Serupa Lintas Bidang</h3>
+                        <p class="text-xs text-slate-600 mt-1">{{ evaluasi.data_science.systems_thinking.penjelasan_mudah }}</p>
+                    </div>
+
+                    <div v-if="evaluasi.data_science.systems_thinking.program_serupa?.length" class="space-y-3">
+                        <div
+                            v-for="(item, idx) in evaluasi.data_science.systems_thinking.program_serupa"
+                            :key="idx"
+                            class="rounded-xl border border-slate-200 p-4 space-y-2 bg-slate-50/50"
+                        >
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="text-xs font-bold text-slate-900">
+                                    {{ item.program_a }} <span class="text-slate-400 font-normal">({{ item.bidang_a }})</span>
+                                    <span class="mx-1.5 text-purple-700">↔</span>
+                                    {{ item.program_b }} <span class="text-slate-400 font-normal">({{ item.bidang_b }})</span>
+                                </div>
+                                <span class="rounded-full bg-purple-700 text-white px-2.5 py-0.5 text-[11px] font-bold">
+                                    Kemiripan {{ item.similarity_pct }}%
+                                </span>
+                            </div>
+                            <p class="text-[11px] text-slate-500">{{ item.alasan_irisan }}</p>
+                            <p class="text-xs text-slate-800 bg-white rounded-lg border border-purple-100 p-3 leading-relaxed">
+                                <strong class="text-purple-700">Rekomendasi Efisien &amp; Efektif:</strong> {{ item.rekomendasi_mudah }}
+                            </p>
+                        </div>
+                    </div>
+                    <p v-else class="text-xs text-slate-500">Belum ada pasangan program dengan tingkat irisan signifikan pada tahun ini.</p>
+
+                    <!-- Causal Loops dalam Bahasa Sederhana -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
+                        <div
+                            v-for="loop in evaluasi.data_science.systems_thinking.causal_loops"
+                            :key="loop.judul"
+                            class="rounded-xl border border-slate-200 p-4 space-y-1.5"
+                        >
+                            <p class="text-xs font-bold text-slate-900">{{ loop.judul }}</p>
+                            <p class="text-[11px] font-semibold text-purple-700">{{ loop.dampak }}</p>
+                            <p class="text-xs text-slate-600 leading-relaxed">{{ loop.penjelasan_mudah }}</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

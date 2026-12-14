@@ -10,6 +10,7 @@ use App\Models\MonitoringKoordinasi;
 use App\Models\Periode;
 use App\Models\RencanaProgram;
 use App\Services\DataIntelligenceService;
+use App\Services\PythonAnalyticsService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ use Illuminate\Http\Response;
 
 class EvaluasiLaporanController extends Controller
 {
-    public function __invoke(Request $request, DataIntelligenceService $intelligence): JsonResponse
+    public function __invoke(Request $request, DataIntelligenceService $intelligence, PythonAnalyticsService $pythonAnalytics): JsonResponse
     {
         $activePeriode = Periode::query()->where('is_active', true)->first()
             ?? Periode::query()->latest('id')->first();
@@ -108,6 +109,8 @@ class EvaluasiLaporanController extends Controller
             ->values()
             ->all();
 
+        $dataScience = $pythonAnalytics->analyze($year, $programs, $consolidated['trend_by_year'] ?? []);
+
         return response()->json([
             'role' => UserRole::Admin->value,
             'tahun' => $year,
@@ -167,6 +170,7 @@ class EvaluasiLaporanController extends Controller
                 ] : null,
             ],
             'audit_trail' => $auditTrail,
+            'data_science' => $dataScience,
             'reports' => $reports,
         ]);
     }
