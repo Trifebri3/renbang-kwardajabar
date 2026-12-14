@@ -229,7 +229,14 @@ function getFillColor(nama) {
     }
 
     if (mapMode.value === 'realisasi') {
-        return '#0d9488';
+        const pagu = stat.anggaran_pagu || 0;
+        const serapan = stat.anggaran_serapan || 0;
+        if (pagu <= 0) return '#64748b';
+        const pct = (serapan / pagu) * 100;
+        if (pct >= 80) return '#059669';
+        if (pct >= 50) return '#0d9488';
+        if (pct > 0) return '#f59e0b';
+        return '#cbd5e1';
     }
 
     const pagu = stat.anggaran_pagu || 0;
@@ -259,9 +266,17 @@ function buildGeoJsonGroup(featureList, paneName) {
             onEachFeature: (feature, layer) => {
                 const nama = feature.properties?.nama || 'Wilayah';
                 const stat = currentStatsMap.value?.[nama] || null;
-                const tooltipText = stat
-                    ? `<strong>${nama}</strong><br/>${stat.kegiatan} kegiatan · ${stat.kategori_label} (${stat.progres}%)`
-                    : `<strong>${nama}</strong><br/>Klik untuk detail wilayah`;
+                let tooltipText = `<strong>${nama}</strong><br/>Belum ada kegiatan`;
+                if (stat) {
+                    if (activeLayer.value === 'kwarda' && mapMode.value === 'perencanaan') {
+                        tooltipText = `<strong>${nama}</strong><br/>${stat.kegiatan} kegiatan · Pagu: ${formatRupiah(stat.anggaran_pagu)}`;
+                    } else if (activeLayer.value === 'kwarda' && mapMode.value === 'realisasi') {
+                        const pct = stat.anggaran_pagu > 0 ? Math.round(((stat.anggaran_serapan || 0) / stat.anggaran_pagu) * 100) : 0;
+                        tooltipText = `<strong>${nama}</strong><br/>Serapan: ${formatRupiah(stat.anggaran_serapan)} (${pct}%)`;
+                    } else {
+                        tooltipText = `<strong>${nama}</strong><br/>${stat.kegiatan} kegiatan · ${stat.kategori_label} (${stat.progres}%)`;
+                    }
+                }
 
                 layer.bindTooltip(tooltipText, {
                     sticky: true,
@@ -462,7 +477,12 @@ const summaryPill = computed(() => {
     const entries = Object.values(currentStatsMap.value || {});
     if (activeLayer.value === 'kwarda') {
         const totalPagu = entries.reduce((sum, e) => sum + (e.anggaran_pagu || 0), 0);
+        const totalSerap = entries.reduce((sum, e) => sum + (e.anggaran_serapan || 0), 0);
         const totalKegiatan = entries.reduce((sum, e) => sum + (e.kegiatan || 0), 0);
+        if (mapMode.value === 'realisasi') {
+            const pct = totalPagu > 0 ? ((totalSerap / totalPagu) * 100).toFixed(1) : '0';
+            return `27 Kab / Kota Jabar · Serapan: ${formatRupiah(totalSerap)} (${pct}%)`;
+        }
         return `27 Kab / Kota Jabar · Usulan: ${formatRupiah(totalPagu)} · ${totalKegiatan} Kegiatan`;
     }
     const totalGudep = entries.reduce((sum, e) => sum + (e.gudep || 0), 0);
@@ -711,13 +731,29 @@ onBeforeUnmount(() => {
             <!-- Floating Legend Bottom-Left -->
             <div class="hidden sm:block absolute bottom-6 left-4 z-[450] rounded-xl bg-white/95 backdrop-blur-xs border border-slate-200/90 p-3 shadow-md text-[11px] space-y-1.5">
                 <p class="font-bold uppercase tracking-wider text-slate-500 text-[10px]">
-                    {{ !zoomedRegionName && activeLayer === 'kwarda' && mapMode === 'perencanaan' ? 'Legenda: Pagu Usulan' : 'Legenda: Kategori Kinerja' }}
+                    <template v-if="!zoomedRegionName && activeLayer === 'kwarda' && mapMode === 'perencanaan'">
+                        Legenda: Pagu Usulan
+                    </template>
+                    <template v-else-if="!zoomedRegionName && activeLayer === 'kwarda' && mapMode === 'realisasi'">
+                        Legenda: Serapan Anggaran
+                    </template>
+                    <template v-else>
+                        Legenda: Kategori Kinerja
+                    </template>
                 </p>
                 <template v-if="!zoomedRegionName && activeLayer === 'kwarda' && mapMode === 'perencanaan'">
                     <div class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-[#1e3a8a]" /> ≥ Rp 500 Juta</div>
                     <div class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-[#2563eb]" /> Rp 200 - 500 Jt</div>
                     <div class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-[#38bdf8]" /> Rp 50 - 200 Jt</div>
-                    <div class="flex items-center gap-2 text-slate-500"><span class="w-2.5 h-2.5 rounded-full bg-slate-300" /> Nol / Belum Ada</div>
+                    <div class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-[#7dd3fc]" /> &lt; Rp 50 Juta</div>
+                    <div class="flex items-center gap-2 text-slate-500"><span class="w-2.5 h-2.5 rounded-full bg-[#94a3b8]" /> Nol / Belum Ada</div>
+                </template>
+                <template v-else-if="!zoomedRegionName && activeLayer === 'kwarda' && mapMode === 'realisasi'">
+                    <div class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-[#059669]" /> ≥ 80% (Tinggi)</div>
+                    <div class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-[#0d9488]" /> 50% - 79% (Sedang)</div>
+                    <div class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]" /> 1% - 49% (Awal)</div>
+                    <div class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-[#cbd5e1]" /> 0% (Belum Terserap)</div>
+                    <div class="flex items-center gap-2 text-slate-500"><span class="w-2.5 h-2.5 rounded-full bg-[#64748b]" /> Tidak Ada Pagu</div>
                 </template>
                 <template v-else>
                     <div class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Lumpat (≥ 80%)</div>
