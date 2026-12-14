@@ -40,6 +40,8 @@ const kegiatanForm = reactive({
     lokasi: '',
     wilayah: '',
     peserta: '',
+    output: '',
+    outcome: '',
     anggaran_usulan: 0,
     bantuan_nphd: 0,
     catatan_belanja: '',
@@ -75,6 +77,46 @@ const allKegiatan = computed(() => {
         });
     });
     return list;
+});
+
+const rekapByBidang = computed(() => {
+    const groups = {};
+    (perencanaan.value?.items || []).forEach((prog) => {
+        const key = prog.bidang || 'Bidang';
+        if (!groups[key]) {
+            groups[key] = {
+                bidang: key,
+                program_count: 0,
+                kegiatan_count: 0,
+                usulan_anggaran: 0,
+                bantuan_nphd: 0,
+            };
+        }
+        groups[key].program_count += 1;
+        groups[key].kegiatan_count += (prog.kegiatan_items || []).length;
+        groups[key].usulan_anggaran += prog.usulan_anggaran || 0;
+        groups[key].bantuan_nphd += prog.bantuan_nphd || 0;
+    });
+    return Object.values(groups);
+});
+
+const rekapByWilayah = computed(() => {
+    const groups = {};
+    allKegiatan.value.forEach((k) => {
+        const key = k.wilayah && k.wilayah !== '-' ? k.wilayah : (k.lokasi && k.lokasi !== '-' ? k.lokasi : 'Belum Ditentukan');
+        if (!groups[key]) {
+            groups[key] = {
+                wilayah: key,
+                kegiatan_count: 0,
+                usulan_anggaran: 0,
+                bantuan_nphd: 0,
+            };
+        }
+        groups[key].kegiatan_count += 1;
+        groups[key].usulan_anggaran += k.anggaran_usulan || 0;
+        groups[key].bantuan_nphd += k.bantuan_nphd || 0;
+    });
+    return Object.values(groups).sort((a, b) => b.bantuan_nphd - a.bantuan_nphd);
 });
 
 const monthsShort = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -238,6 +280,8 @@ function openCreateKegiatanModal() {
     kegiatanForm.lokasi = '';
     kegiatanForm.wilayah = '';
     kegiatanForm.peserta = '';
+    kegiatanForm.output = '';
+    kegiatanForm.outcome = '';
     kegiatanForm.anggaran_usulan = 0;
     kegiatanForm.bantuan_nphd = 0;
     kegiatanForm.catatan_belanja = '';
@@ -252,6 +296,8 @@ function openEditKegiatanModal(keg) {
     kegiatanForm.lokasi = keg.lokasi === '-' ? '' : (keg.lokasi || '');
     kegiatanForm.wilayah = keg.wilayah === '-' ? '' : (keg.wilayah || '');
     kegiatanForm.peserta = keg.peserta === '-' ? '' : (keg.peserta || '');
+    kegiatanForm.output = keg.output === '-' ? '' : (keg.output || '');
+    kegiatanForm.outcome = keg.outcome === '-' ? '' : (keg.outcome || '');
     kegiatanForm.anggaran_usulan = keg.anggaran_usulan || 0;
     kegiatanForm.bantuan_nphd = keg.bantuan_nphd || 0;
     kegiatanForm.catatan_belanja = keg.catatan === '-' ? '' : (keg.catatan || '');
@@ -775,10 +821,122 @@ onMounted(() => fetchPerencanaan(false));
                 >
                     Roadmap Management &amp; Studio
                 </button>
+                <button
+                    type="button"
+                    @click="activeTab = 'rekap'"
+                    :class="activeTab === 'rekap' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'"
+                    class="rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition"
+                >
+                    Tabel Rekap &amp; Statistik
+                </button>
+            </div>
+
+            <!-- TAB 5: TABEL REKAP & STATISTIK -->
+            <div v-if="activeTab === 'rekap'" class="space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100">
+                            <h2 class="text-base font-bold text-slate-900">Statistik per Bidang ({{ rekapByBidang.length }})</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Rekapitulasi jumlah program, kegiatan, usulan, dan NPHD per bidang.</p>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-100 bg-slate-50/60 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                        <th class="py-3 px-6">Bidang</th>
+                                        <th class="py-3 px-3 text-center">Program</th>
+                                        <th class="py-3 px-3 text-center">Kegiatan</th>
+                                        <th class="py-3 px-4 text-right">Usulan</th>
+                                        <th class="py-3 px-6 text-right">NPHD</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-xs">
+                                    <tr v-for="b in rekapByBidang" :key="b.bidang" class="hover:bg-slate-50/70">
+                                        <td class="py-3 px-6 font-semibold text-slate-900">{{ b.bidang }}</td>
+                                        <td class="py-3 px-3 text-center tabular-nums">{{ b.program_count }}</td>
+                                        <td class="py-3 px-3 text-center tabular-nums">{{ b.kegiatan_count }}</td>
+                                        <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap text-slate-700">{{ formatRupiah(b.usulan_anggaran) }}</td>
+                                        <td class="py-3 px-6 text-right tabular-nums whitespace-nowrap font-bold text-purple-700">{{ formatRupiah(b.bantuan_nphd) }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-100">
+                            <h2 class="text-base font-bold text-slate-900">Statistik per Kwarcab / Wilayah ({{ rekapByWilayah.length }})</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Sebaran kegiatan dan anggaran NPHD berdasarkan Kabupaten/Kota.</p>
+                        </div>
+                        <div class="overflow-x-auto max-h-[380px]">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-100 bg-slate-50/60 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                        <th class="py-3 px-6">Kwarcab / Wilayah</th>
+                                        <th class="py-3 px-3 text-center">Kegiatan</th>
+                                        <th class="py-3 px-4 text-right">Usulan</th>
+                                        <th class="py-3 px-6 text-right">NPHD</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-xs">
+                                    <tr v-for="w in rekapByWilayah" :key="w.wilayah" class="hover:bg-slate-50/70">
+                                        <td class="py-3 px-6 font-semibold text-slate-900">{{ w.wilayah }}</td>
+                                        <td class="py-3 px-3 text-center tabular-nums">{{ w.kegiatan_count }}</td>
+                                        <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap text-slate-700">{{ formatRupiah(w.usulan_anggaran) }}</td>
+                                        <td class="py-3 px-6 text-right tabular-nums whitespace-nowrap font-bold text-purple-700">{{ formatRupiah(w.bantuan_nphd) }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100">
+                        <h2 class="text-base font-bold text-slate-900">Tabel Rekapitulasi Perencanaan Lengkap ({{ selectedYear }})</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Bidang, Kwarcab/Wilayah, Program, Kegiatan, Pelaksanaan, Anggaran, Output, dan Outcome.</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-100 bg-slate-50/60 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3 px-4">Bidang</th>
+                                    <th class="py-3 px-4">Kwarcab / Wilayah</th>
+                                    <th class="py-3 px-4">Program &amp; Kegiatan</th>
+                                    <th class="py-3 px-4">Waktu, Tempat &amp; Peserta</th>
+                                    <th class="py-3 px-4 text-right">Usulan &amp; NPHD</th>
+                                    <th class="py-3 px-4">Output</th>
+                                    <th class="py-3 px-4">Outcome</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-xs">
+                                <tr v-for="(k, idx) in allKegiatan" :key="`rekap-${idx}`" class="hover:bg-slate-50/70 align-top">
+                                    <td class="py-3.5 px-4 font-semibold text-slate-800">{{ k.bidang }}</td>
+                                    <td class="py-3.5 px-4 text-slate-700 whitespace-nowrap">{{ k.wilayah || '-' }}</td>
+                                    <td class="py-3.5 px-4">
+                                        <span class="text-[11px] text-slate-500 block">{{ k.program_nama }}</span>
+                                        <span class="font-semibold text-slate-900">{{ k.nama }}</span>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-slate-600">
+                                        <span class="font-medium text-slate-800 block">{{ k.waktu }}</span>
+                                        <span class="block">{{ k.lokasi }}</span>
+                                        <span class="text-[11px] text-slate-500">Peserta: {{ k.peserta }}</span>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-right tabular-nums whitespace-nowrap">
+                                        <span class="block text-slate-600">Usulan: {{ formatRupiah(k.anggaran_usulan) }}</span>
+                                        <span class="block font-bold text-purple-700">NPHD: {{ formatRupiah(k.bantuan_nphd) }}</span>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-slate-700 min-w-[160px]">{{ k.output || '-' }}</td>
+                                    <td class="py-3.5 px-4 text-slate-700 min-w-[160px]">{{ k.outcome || '-' }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
 
             <!-- TAB 1: PERENCANAAN PROGRAM (URUTAN: BIDANG - PJ - PROGRAM - KEGIATAN - STATUS) -->
-            <div v-if="activeTab === 'program'" class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+            <div v-else-if="activeTab === 'program'" class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
                 <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <h2 class="text-base font-bold text-slate-900">Perencanaan Program Kerja</h2>
@@ -1361,6 +1519,16 @@ onMounted(() => fetchPerencanaan(false));
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Bantuan Hibah NPHD (Rp) *</label>
                                 <input v-model.number="kegiatanForm.bantuan_nphd" type="number" min="0" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Output</label>
+                                <textarea v-model="kegiatanForm.output" rows="2" placeholder="Keluaran langsung kegiatan..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Outcome</label>
+                                <textarea v-model="kegiatanForm.outcome" rows="2" placeholder="Dampak / hasil jangka menengah..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
                             </div>
                         </div>
                         <div>

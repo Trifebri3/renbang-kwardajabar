@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'wilayah',
     'peserta',
     'capaian_peserta',
+    'output',
+    'outcome',
     'anggaran_usulan',
     'bantuan_nphd',
     'realisasi_serap',
