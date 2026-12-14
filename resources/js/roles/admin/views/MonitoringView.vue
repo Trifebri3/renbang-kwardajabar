@@ -831,23 +831,25 @@ onMounted(() => fetchMonitoring(false));
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-xs">
                             <tr v-for="(k, idx) in allMonitoringKegiatan" :key="`monev-${idx}`" class="hover:bg-slate-50/70 align-top">
-                                <td class="py-3.5 px-4 font-semibold text-slate-800 whitespace-nowrap">{{ k.bidang }}</td>
-                                <td class="py-3.5 px-4">
-                                    <span class="text-[11px] text-slate-500 block">{{ k.nama_program }}</span>
-                                    <span class="font-semibold text-slate-900">{{ k.nama }}</span>
+                                <td class="py-3.5 px-4 font-semibold text-slate-800 max-w-[180px]">
+                                    <span class="line-clamp-2">{{ k.bidang }}</span>
                                 </td>
-                                <td class="py-3.5 px-4 text-slate-600">
-                                    <span class="font-medium text-slate-800 block">{{ k.waktu }}</span>
-                                    <span class="block">{{ k.lokasi }}</span>
-                                    <span class="text-[11px] text-slate-500">Peserta: {{ k.capaian_peserta }} / {{ k.peserta_label }}</span>
+                                <td class="py-3.5 px-4 max-w-[240px]">
+                                    <span class="text-[11px] text-slate-500 block truncate">{{ k.nama_program }}</span>
+                                    <span class="font-semibold text-slate-900 line-clamp-2">{{ k.nama }}</span>
+                                </td>
+                                <td class="py-3.5 px-4 text-slate-600 max-w-[220px]">
+                                    <span class="font-medium text-slate-800 block truncate">{{ k.waktu }}</span>
+                                    <span class="block truncate">{{ k.lokasi }}</span>
+                                    <span class="text-[11px] text-slate-500 block truncate">Peserta: {{ k.capaian_peserta }} / {{ k.peserta_label }}</span>
                                 </td>
                                 <td class="py-3.5 px-4 text-right tabular-nums whitespace-nowrap">
                                     <span class="block text-slate-600">Pagu: {{ formatRupiah(k.bantuan_nphd) }}</span>
                                     <span class="block font-bold text-purple-700">Serapan: {{ formatRupiah(k.realisasi_serap) }}</span>
                                 </td>
-                                <td class="py-3.5 px-4 text-slate-700 min-w-[180px] space-y-1">
-                                    <p><span class="font-semibold text-slate-500">Output:</span> {{ k.output || '-' }}</p>
-                                    <p><span class="font-semibold text-slate-500">Outcome:</span> {{ k.outcome || '-' }}</p>
+                                <td class="py-3.5 px-4 text-slate-700 max-w-[200px] space-y-1">
+                                    <p class="truncate"><span class="font-semibold text-slate-500">Output:</span> {{ k.output || '-' }}</p>
+                                    <p class="truncate"><span class="font-semibold text-slate-500">Outcome:</span> {{ k.outcome || '-' }}</p>
                                 </td>
                                 <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                     <a
