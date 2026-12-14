@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Bidang;
+use App\Models\KwarcabSubmission;
 use App\Models\Periode;
 use App\Models\RencanaProgram;
 use Illuminate\Http\JsonResponse;
@@ -171,7 +172,7 @@ class MonitoringController extends Controller
                 'antar_periode' => $periodComparison,
             ],
             'wilayah_stats' => $this->wilayahStats($filtered),
-            'kwarcab_stats' => $this->kwarcabStats(),
+            'kwarcab_stats' => $this->kwarcabStats($year),
             'bidang_performance' => $this->bidangPerformance($allItems, $activePeriode?->id),
             'items' => $filtered,
         ]);
@@ -344,13 +345,37 @@ class MonitoringController extends Controller
     }
 
     /**
-     * Layer Kwarcab: 27 Kwartir Cabang Kab/Kota di Jawa Barat (keuangan & kegiatan kosong / siap diisi).
+     * Layer Kwarcab: Agregasi data resmi 27 Kwartir Cabang Kab/Kota di Jawa Barat dari form submission.
      *
      * @return array<string, array<string, mixed>>
      */
-    private function kwarcabStats(): array
+    private function kwarcabStats(int $year): array
     {
-        return [];
+        $grouped = KwarcabSubmission::query()
+            ->where('tahun', $year)
+            ->get()
+            ->groupBy('kwarcab_nama');
+
+        $stats = [];
+        foreach ($grouped as $nama => $rows) {
+            $progres = (int) round($rows->avg('progres_persen'));
+            $cat = $this->resolveSundaCategory($progres);
+
+            $stats[$nama] = [
+                'nama' => $nama,
+                'kwarcab' => "Kwarcab {$nama}",
+                'gudep' => (int) $rows->max('gudep_count'),
+                'kegiatan' => (int) $rows->sum('kegiatan_count'),
+                'anggaran_cabang' => (int) $rows->sum('anggaran_cabang'),
+                'realisasi_cabang' => (int) $rows->sum('realisasi_cabang'),
+                'progres' => $progres,
+                'kategori' => $cat['key'],
+                'kategori_label' => $cat['label'],
+                'submissions_count' => $rows->count(),
+            ];
+        }
+
+        return $stats;
     }
 
     /**

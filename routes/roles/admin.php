@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EvaluasiLaporanController;
 use App\Http\Controllers\Admin\KoordinasiController;
+use App\Http\Controllers\Admin\KwarcabController;
 use App\Http\Controllers\Admin\MonitoringController;
 use App\Http\Controllers\Admin\OperatorController;
 use App\Http\Controllers\Admin\PerencanaanController;
@@ -47,4 +48,10 @@ Route::middleware(['auth:sanctum', 'role:admin,super_admin'])
         Route::put('/intelligence/{report}', [IntelligenceController::class, 'update'])->name('intelligence.update');
         Route::post('/intelligence/{report}/approve', [IntelligenceController::class, 'approve'])->name('intelligence.approve');
         Route::get('/intelligence/{report}/pdf', [IntelligenceController::class, 'downloadPdf'])->name('intelligence.pdf');
+
+        Route::get('/kwarcab', [KwarcabController::class, 'index'])->name('kwarcab.index');
+        Route::post('/kwarcab/forms', [KwarcabController::class, 'storeForm'])->name('kwarcab.forms.store');
+        Route::put('/kwarcab/forms/{form}', [KwarcabController::class, 'updateForm'])->name('kwarcab.forms.update');
+        Route::delete('/kwarcab/forms/{form}', [KwarcabController::class, 'destroyForm'])->name('kwarcab.forms.destroy');
+        Route::get('/kwarcab/forms/{form}/submissions', [KwarcabController::class, 'submissions'])->name('kwarcab.forms.submissions');
     });

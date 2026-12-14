@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\PublicKwarcabFormController;
 use App\Http\Controllers\SuperAdmin\ImpersonationController;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -19,6 +20,9 @@ Route::middleware(['auth:sanctum'])->get('/user', function (Request $request) {
 
 Route::middleware(['auth:sanctum'])->post('/impersonate/leave', [ImpersonationController::class, 'leave'])
     ->name('impersonate.leave');
+
+Route::get('/public/forms/{slug}', [PublicKwarcabFormController::class, 'show'])->name('public.forms.show');
+Route::post('/public/forms/{slug}/submit', [PublicKwarcabFormController::class, 'submit'])->name('public.forms.submit');
 
 require __DIR__.'/roles/super_admin.php';
 require __DIR__.'/roles/admin.php';

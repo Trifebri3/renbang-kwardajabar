@@ -1,6 +1,7 @@
 import MonitoringView from './views/MonitoringView.vue';
 import PerencanaanView from './views/PerencanaanView.vue';
 import EvaluasiLaporanView from './views/EvaluasiLaporanView.vue';
+import KwarcabView from './views/KwarcabView.vue';
 import OperatorView from './views/OperatorView.vue';
 
 export default [
@@ -24,6 +25,12 @@ export default [
         path: '/admin/evaluasi-laporan',
         name: 'admin.evaluasi-laporan',
         component: EvaluasiLaporanView,
+        meta: { requiresAuth: true, roles: ['admin', 'super_admin'] },
+    },
+    {
+        path: '/admin/kwarcab',
+        name: 'admin.kwarcab',
+        component: KwarcabView,
         meta: { requiresAuth: true, roles: ['admin', 'super_admin'] },
     },
     {

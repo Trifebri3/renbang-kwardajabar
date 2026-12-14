@@ -5,6 +5,7 @@ import LoginView from '@/views/LoginView.vue';
 import RegisterView from '@/views/RegisterView.vue';
 import ForgotPasswordView from '@/views/ForgotPasswordView.vue';
 import ResetPasswordView from '@/views/ResetPasswordView.vue';
+import PublicFormView from '@/views/PublicFormView.vue';
 
 const routes = [
     {
@@ -45,6 +46,12 @@ const routes = [
         name: 'password-reset',
         component: ResetPasswordView,
         meta: { guestOnly: true },
+    },
+    {
+        path: '/f/:slug',
+        name: 'public.form',
+        component: PublicFormView,
+        meta: { public: true },
     },
     ...roleRoutes,
     {

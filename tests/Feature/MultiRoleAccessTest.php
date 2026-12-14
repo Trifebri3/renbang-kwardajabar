@@ -755,4 +755,60 @@ class MultiRoleAccessTest extends TestCase
             ->getJson('/api/super-admin/it-tools')
             ->assertStatus(423);
     }
+
+    public function test_admin_can_create_public_kwarcab_form_submit_sends_email_copy_and_syncs_monitoring_map(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $formRes = $this->actingAs($admin)
+            ->postJson('/api/admin/kwarcab/forms', [
+                'tahun' => 2026,
+                'judul' => 'Laporan Realisasi Kwarcab 2026',
+                'kategori' => 'laporan_realisasi',
+                'send_email_copy' => true,
+                'fields' => [
+                    ['id' => 'keg', 'label' => 'Jumlah Kegiatan', 'type' => 'number', 'required' => true, 'metric_key' => 'kegiatan_count'],
+                    ['id' => 'gudep', 'label' => 'Jumlah Gudep', 'type' => 'number', 'required' => true, 'metric_key' => 'gudep_count'],
+                    ['id' => 'angg', 'label' => 'Anggaran Cabang', 'type' => 'number', 'required' => true, 'metric_key' => 'anggaran_cabang'],
+                    ['id' => 'progres', 'label' => 'Progres (%)', 'type' => 'number', 'required' => true, 'metric_key' => 'progres_persen'],
+                ],
+            ])
+            ->assertCreated();
+
+        $slug = $formRes->json('data.slug');
+
+        // Public fetch without auth
+        $this->app['auth']->forgetGuards();
+        $this->getJson("/api/public/forms/{$slug}")
+            ->assertOk()
+            ->assertJsonCount(27, 'kwarcab_list');
+
+        // Public submission without auth
+        $this->postJson("/api/public/forms/{$slug}/submit", [
+            'kwarcab_nama' => 'Kota Cimahi',
+            'nama_pengisi' => 'Kak Cimahi',
+            'email_pengisi' => 'cimahi@kwardajabar.id',
+            'answers' => [
+                'keg' => 12,
+                'gudep' => 145,
+                'angg' => 250000000,
+                'progres' => 85,
+            ],
+        ])
+            ->assertCreated()
+            ->assertJsonPath('email_sent', true)
+            ->assertJsonPath('data.kwarcab_nama', 'Kota Cimahi');
+
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KwarcabSubmissionCopyMail::class);
+
+        // Layer Kwarcab in Monitoring reflects submission
+        $this->actingAs($admin)
+            ->getJson('/api/admin/monitoring?tahun=2026')
+            ->assertOk()
+            ->assertJsonPath('kwarcab_stats.Kota Cimahi.kegiatan', 12)
+            ->assertJsonPath('kwarcab_stats.Kota Cimahi.gudep', 145)
+            ->assertJsonPath('kwarcab_stats.Kota Cimahi.kategori', 'lumpat');
+    }
 }
