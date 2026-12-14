@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useToastStore } from '@/stores/toast';
@@ -193,7 +193,7 @@ function goToReport(bidangName) {
                         v-if="item.has_activity"
                         type="button"
                         @click="emit('filter-bidang', item.nama)"
-                        class="font-semibold text-slate-800 hover:text-teal-700 transition"
+                        class="font-semibold text-slate-800 hover:text-purple-700 transition"
                     >
                         Filter Peta Bidang Ini &rarr;
                     </button>

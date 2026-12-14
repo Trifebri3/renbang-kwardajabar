@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
 import AdminLayout from '../layouts/AdminLayout.vue';
 import api from '@/lib/axios';
@@ -406,7 +406,7 @@ onMounted(() => fetchPerencanaan(false));
                         <button
                             type="button"
                             @click="exportExcel('full')"
-                            class="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700 transition"
+                            class="inline-flex items-center gap-1.5 rounded-xl bg-purple-600 px-3 py-2 text-xs font-semibold text-white hover:bg-purple-700 transition"
                         >
                             <span>Export Full</span>
                         </button>
@@ -540,7 +540,7 @@ onMounted(() => fetchPerencanaan(false));
                     <select
                         v-model.number="selectedYear"
                         @change="fetchPerencanaan(true)"
-                        class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15"
+                        class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 focus:border-purple-600 focus:outline-none focus:ring-2 focus:ring-purple-600/15"
                     >
                         <option v-for="y in years" :key="y" :value="y">
                             Renja {{ y }}
@@ -550,7 +550,7 @@ onMounted(() => fetchPerencanaan(false));
                     <select
                         v-model="selectedBidang"
                         @change="fetchPerencanaan(true)"
-                        class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15 min-w-[220px]"
+                        class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 focus:border-purple-600 focus:outline-none focus:ring-2 focus:ring-purple-600/15 min-w-[220px]"
                     >
                         <option value="all">Semua Bidang</option>
                         <option v-for="b in perencanaan?.bidang_options || []" :key="b.id" :value="b.id">
@@ -590,7 +590,7 @@ onMounted(() => fetchPerencanaan(false));
                     <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                         Rincian Komponen RAB
                     </p>
-                    <p class="text-2xl font-bold text-teal-600 mt-2 tabular-nums">
+                    <p class="text-2xl font-bold text-purple-600 mt-2 tabular-nums">
                         {{ formatRupiah(perencanaan.summary.total_nphd) }}
                     </p>
                     <p class="text-xs text-slate-500 mt-1.5 tabular-nums">
@@ -692,7 +692,7 @@ onMounted(() => fetchPerencanaan(false));
                         <button
                             type="button"
                             @click="openCreateProgramModal"
-                            class="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 transition"
+                            class="rounded-xl bg-purple-600 px-4 py-2 text-xs font-semibold text-white hover:bg-purple-700 transition"
                         >
                             + Tambah Program Baru
                         </button>
@@ -741,7 +741,7 @@ onMounted(() => fetchPerencanaan(false));
                                     <button
                                         type="button"
                                         @click="openProgramDetail(item)"
-                                        class="rounded-lg bg-teal-50 text-teal-700 border border-teal-200 px-3 py-1.5 text-xs font-semibold hover:bg-teal-100 transition"
+                                        class="rounded-lg bg-purple-50 text-purple-700 border border-purple-200 px-3 py-1.5 text-xs font-semibold hover:bg-purple-100 transition"
                                     >
                                         Kelola
                                     </button>
@@ -823,7 +823,7 @@ onMounted(() => fetchPerencanaan(false));
                                 <td class="py-3.5 px-4 font-medium text-slate-900">{{ item.nama_rencana }}</td>
                                 <td class="py-3.5 px-4 text-right text-slate-600 tabular-nums">{{ item.komponen_rab }} item</td>
                                 <td class="py-3.5 px-4 text-right text-slate-700 tabular-nums whitespace-nowrap">{{ formatRupiah(item.usulan_anggaran) }}</td>
-                                <td class="py-3.5 px-6 text-right font-bold text-teal-700 tabular-nums whitespace-nowrap">{{ formatRupiah(item.bantuan_nphd) }}</td>
+                                <td class="py-3.5 px-6 text-right font-bold text-purple-700 tabular-nums whitespace-nowrap">{{ formatRupiah(item.bantuan_nphd) }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -834,7 +834,7 @@ onMounted(() => fetchPerencanaan(false));
             <div v-else class="space-y-5">
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-teal-700">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-purple-700">
                             {{ perencanaan?.active_periode?.nama || 'Masa Bakti 2025–2030' }} · Acuan Renstra Resmi
                         </p>
                         <h2 class="text-lg font-bold text-slate-900 mt-1">
@@ -866,7 +866,7 @@ onMounted(() => fetchPerencanaan(false));
                     </div>
                     <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
                         <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Anggota Terdata</p>
-                        <p class="text-2xl font-bold text-teal-600 mt-1.5 tabular-nums">
+                        <p class="text-2xl font-bold text-purple-600 mt-1.5 tabular-nums">
                             {{ perencanaan.active_periode.renstra.roadmap_data.baseline.anggota_terdata }}
                         </p>
                         <p class="text-xs text-slate-500 mt-1">
@@ -898,7 +898,7 @@ onMounted(() => fetchPerencanaan(false));
                         >
                             <div class="flex items-center justify-between gap-2">
                                 <span class="rounded-md bg-slate-900 text-white px-2 py-0.5 text-[10px] font-bold">{{ fase.periode }}</span>
-                                <span class="text-[11px] font-bold text-teal-700">Tahap {{ idx + 1 }}</span>
+                                <span class="text-[11px] font-bold text-purple-700">Tahap {{ idx + 1 }}</span>
                             </div>
                             <p class="text-sm font-bold text-slate-900">{{ fase.fase }}</p>
                             <p class="text-xs text-slate-600 leading-relaxed">{{ fase.fokus }}</p>
@@ -923,7 +923,7 @@ onMounted(() => fetchPerencanaan(false));
                                     <span class="rounded bg-slate-900 text-white px-1.5 py-0.5 text-[10px] font-bold shrink-0 mt-0.5">{{ prog.sasaran }}</span>
                                     <span class="font-medium text-slate-900">{{ prog.program }}</span>
                                 </div>
-                                <span class="text-teal-700 font-semibold text-right shrink-0">{{ prog.jadwal }}</span>
+                                <span class="text-purple-700 font-semibold text-right shrink-0">{{ prog.jadwal }}</span>
                             </div>
                         </div>
                     </div>
@@ -938,7 +938,7 @@ onMounted(() => fetchPerencanaan(false));
                             >
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-xs font-bold text-slate-900">{{ ag.nama }}</span>
-                                    <span class="text-[10px] font-semibold text-teal-700 shrink-0">{{ ag.jadwal }}</span>
+                                    <span class="text-[10px] font-semibold text-purple-700 shrink-0">{{ ag.jadwal }}</span>
                                 </div>
                                 <p class="text-[11px] text-slate-500">{{ ag.sifat }}</p>
                             </div>
@@ -1010,7 +1010,7 @@ onMounted(() => fetchPerencanaan(false));
                         </div>
                         <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
                             <button type="button" @click="programModalOpen = false" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700">Batal</button>
-                            <button type="submit" :disabled="saving" class="rounded-xl bg-teal-600 px-5 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-60">
+                            <button type="submit" :disabled="saving" class="rounded-xl bg-purple-600 px-5 py-2 text-xs font-semibold text-white hover:bg-purple-700 disabled:opacity-60">
                                 {{ saving ? 'Menyimpan...' : 'Simpan Program' }}
                             </button>
                         </div>

@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import SuperAdminLayout from '../layouts/SuperAdminLayout.vue';
@@ -349,7 +349,7 @@ onMounted(fetchPerencanaan);
                 </div>
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
                     <p class="text-xs font-medium text-slate-500">Bantuan Hibah (NPHD)</p>
-                    <p class="text-2xl font-bold text-teal-600 mt-1 tabular-nums">{{ formatRupiah(activeProgram.bantuan_nphd) }}</p>
+                    <p class="text-2xl font-bold text-purple-600 mt-1 tabular-nums">{{ formatRupiah(activeProgram.bantuan_nphd) }}</p>
                 </div>
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
                     <p class="text-xs font-medium text-slate-500">Status Program</p>
@@ -385,10 +385,10 @@ onMounted(fetchPerencanaan);
                         <div class="flex items-center gap-4 shrink-0">
                             <div class="text-right text-xs">
                                 <p class="text-slate-400">Usulan: {{ formatRupiah(keg.anggaran_usulan) }}</p>
-                                <p class="font-bold text-teal-700 text-sm tabular-nums">NPHD: {{ formatRupiah(keg.bantuan_nphd) }}</p>
+                                <p class="font-bold text-purple-700 text-sm tabular-nums">NPHD: {{ formatRupiah(keg.bantuan_nphd) }}</p>
                             </div>
                             <div class="flex items-center gap-1.5">
-                                <button type="button" @click="openEditKegiatan(keg)" class="rounded-lg bg-teal-50 border border-teal-200 px-2.5 py-1 text-xs font-semibold text-teal-700 hover:bg-teal-100">
+                                <button type="button" @click="openEditKegiatan(keg)" class="rounded-lg bg-purple-50 border border-purple-200 px-2.5 py-1 text-xs font-semibold text-purple-700 hover:bg-purple-100">
                                     Ubah
                                 </button>
                                 <button type="button" @click="deleteKegiatanTarget = keg" class="rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100">
@@ -446,7 +446,7 @@ onMounted(fetchPerencanaan);
                     <button
                         type="button"
                         @click="exportExcel('full')"
-                        class="rounded-xl bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700 transition"
+                        class="rounded-xl bg-purple-600 px-3 py-2 text-xs font-semibold text-white hover:bg-purple-700 transition"
                     >
                         Export Full
                     </button>
@@ -502,7 +502,7 @@ onMounted(fetchPerencanaan);
                 </div>
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
                     <p class="text-xs font-medium text-slate-500">Total Bantuan NPHD</p>
-                    <p class="text-xl font-bold text-teal-600 mt-1 tabular-nums">{{ formatRupiah(summary.total_nphd) }}</p>
+                    <p class="text-xl font-bold text-purple-600 mt-1 tabular-nums">{{ formatRupiah(summary.total_nphd) }}</p>
                 </div>
             </div>
 
@@ -530,7 +530,7 @@ onMounted(fetchPerencanaan);
                                 <td class="py-4 px-4 text-xs text-slate-700 max-w-[180px]">{{ item.penanggung_jawab }}</td>
                                 <td class="py-4 px-4 max-w-md">
                                     <p class="font-semibold text-slate-900">{{ item.nama_program }}</p>
-                                    <p class="text-[11px] text-teal-700 font-medium mt-0.5">{{ item.sumber_dana }} · {{ item.kegiatan_items.length }} kegiatan</p>
+                                    <p class="text-[11px] text-purple-700 font-medium mt-0.5">{{ item.sumber_dana }} · {{ item.kegiatan_items.length }} kegiatan</p>
                                 </td>
                                 <td class="py-4 px-4 text-right font-bold text-slate-900 tabular-nums whitespace-nowrap">
                                     {{ formatRupiah(item.bantuan_nphd) }}
@@ -544,7 +544,7 @@ onMounted(fetchPerencanaan);
                                     <button type="button" @click="activeProgram = item" class="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800">
                                         Belanja ({{ item.kegiatan_items.length }})
                                     </button>
-                                    <button type="button" @click="openEditProgram(item)" class="rounded-lg bg-teal-50 border border-teal-200 px-2.5 py-1 text-xs font-semibold text-teal-700 hover:bg-teal-100">
+                                    <button type="button" @click="openEditProgram(item)" class="rounded-lg bg-purple-50 border border-purple-200 px-2.5 py-1 text-xs font-semibold text-purple-700 hover:bg-purple-100">
                                         Ubah
                                     </button>
                                     <button type="button" @click="deleteProgramTarget = item" class="rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100">
@@ -676,7 +676,7 @@ onMounted(fetchPerencanaan);
                         </div>
                         <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
                             <button type="button" @click="kegiatanModalOpen = false" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700">Batal</button>
-                            <button type="submit" :disabled="saving" class="rounded-xl bg-teal-600 px-5 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-60">
+                            <button type="submit" :disabled="saving" class="rounded-xl bg-purple-600 px-5 py-2 text-xs font-semibold text-white hover:bg-purple-700 disabled:opacity-60">
                                 {{ saving ? 'Menyimpan...' : 'Simpan Kegiatan' }}
                             </button>
                         </div>

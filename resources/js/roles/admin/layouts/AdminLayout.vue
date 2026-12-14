@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
@@ -115,7 +115,7 @@ async function handleLogout() {
                 >
                     <svg
                         class="w-4 h-4 shrink-0 mt-0.5"
-                        :class="isActive(item) ? 'text-teal-300' : 'text-slate-400'"
+                        :class="isActive(item) ? 'text-purple-300' : 'text-slate-400'"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -188,7 +188,7 @@ async function handleLogout() {
                         <p class="text-sm font-semibold text-slate-900 truncate">
                             Bidang Perencanaan dan Pengembangan
                             <span class="text-slate-300 mx-1.5 font-normal">/</span>
-                            <span class="text-teal-700">{{ currentSectionLabel }}</span>
+                            <span class="text-purple-700">{{ currentSectionLabel }}</span>
                         </p>
                         <p class="text-xs text-slate-500 truncate">
                             Gerakan Pramuka Kwarda Jawa Barat

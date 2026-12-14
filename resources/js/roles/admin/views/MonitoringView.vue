@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import AdminLayout from '../layouts/AdminLayout.vue';
@@ -133,7 +133,7 @@ onMounted(() => fetchMonitoring(false));
                         <select
                             v-model.number="selectedYear"
                             @change="fetchMonitoring(true)"
-                            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15"
+                            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-purple-600 focus:outline-none focus:ring-2 focus:ring-purple-600/15"
                         >
                             <option v-for="y in years" :key="y" :value="y">
                                 Renja {{ y }} {{ y === 2026 ? '(Aktif)' : '' }}
@@ -151,7 +151,7 @@ onMounted(() => fetchMonitoring(false));
                         <select
                             v-model="selectedBidang"
                             @change="fetchMonitoring(true)"
-                            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15"
+                            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-purple-600 focus:outline-none focus:ring-2 focus:ring-purple-600/15"
                         >
                             <option value="all">Semua Bidang</option>
                             <option v-for="b in monitoring?.filters?.bidang || []" :key="b" :value="b">
@@ -170,7 +170,7 @@ onMounted(() => fetchMonitoring(false));
                         <select
                             v-model="selectedProgram"
                             @change="fetchMonitoring(true)"
-                            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15"
+                            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-purple-600 focus:outline-none focus:ring-2 focus:ring-purple-600/15"
                         >
                             <option value="all">Semua Program</option>
                             <option v-for="p in monitoring?.filters?.program || []" :key="p" :value="p">
@@ -190,7 +190,7 @@ onMounted(() => fetchMonitoring(false));
                         <select
                             v-model="selectedWilayah"
                             @change="fetchMonitoring(true)"
-                            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15"
+                            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-purple-600 focus:outline-none focus:ring-2 focus:ring-purple-600/15"
                         >
                             <option value="all">Semua Kabupaten/Kota</option>
                             <option v-for="w in monitoring?.filters?.wilayah || []" :key="w" :value="w">
@@ -203,7 +203,7 @@ onMounted(() => fetchMonitoring(false));
                         type="button"
                         @click="fetchMonitoring(true)"
                         :disabled="loading"
-                        class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60 transition"
+                        class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700 disabled:opacity-60 transition"
                     >
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
@@ -214,12 +214,12 @@ onMounted(() => fetchMonitoring(false));
             </div>
 
             <!-- Sub-navigation Tabs -->
-            <div class="bg-white rounded-xl border border-slate-200/80 p-1.5 shadow-2xs flex flex-wrap gap-1">
+            <div class="bg-white rounded-xl border border-slate-200/80 p-1.5 shadow-2xs flex flex-nowrap sm:flex-wrap overflow-x-auto gap-1">
                 <button
                     type="button"
                     @click="activeTab = 'dashboard'"
                     :class="[
-                        'rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition',
+                        'rounded-lg px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0',
                         activeTab === 'dashboard'
                             ? 'bg-slate-900 text-white'
                             : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
@@ -297,7 +297,7 @@ onMounted(() => fetchMonitoring(false));
                         </p>
                         <div class="mt-3 h-2 w-full rounded-full bg-slate-100 overflow-hidden">
                             <div
-                                class="h-full rounded-full bg-teal-600 transition-all duration-300"
+                                class="h-full rounded-full bg-purple-600 transition-all duration-300"
                                 :style="{ width: `${monitoring.kpi.progres_pelaksanaan}%` }"
                             />
                         </div>
@@ -311,13 +311,13 @@ onMounted(() => fetchMonitoring(false));
                             <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                                 Penyerapan Anggaran
                             </p>
-                            <div class="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                            <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
                                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
                                 </svg>
                             </div>
                         </div>
-                        <p class="text-3xl font-bold text-teal-600 mt-1.5 tabular-nums">
+                        <p class="text-3xl font-bold text-purple-600 mt-1.5 tabular-nums">
                             {{ monitoring.kpi.penyerapan_persen }}%
                         </p>
                         <p class="text-sm font-semibold text-slate-900 mt-2 tabular-nums">
@@ -388,7 +388,7 @@ onMounted(() => fetchMonitoring(false));
                                 <span>Progres Kegiatan (%)</span>
                             </div>
                             <div class="flex items-center gap-2">
-                                <span class="w-4 h-2.5 rounded-xs bg-teal-600 inline-block" />
+                                <span class="w-4 h-2.5 rounded-xs bg-purple-600 inline-block" />
                                 <span>Serapan Anggaran (%)</span>
                             </div>
                         </div>
@@ -417,7 +417,7 @@ onMounted(() => fetchMonitoring(false));
                                             :title="`${row.bidang} — Progres: ${row.progres}%`"
                                         />
                                         <div
-                                            class="w-4 sm:w-5 rounded-t-md bg-teal-600 transition-all duration-300 relative"
+                                            class="w-4 sm:w-5 rounded-t-md bg-purple-600 transition-all duration-300 relative"
                                             :style="{ height: `${Math.max(4, row.serapan)}%` }"
                                             :title="`${row.bidang} — Serapan: ${row.serapan}%`"
                                         />
@@ -457,7 +457,7 @@ onMounted(() => fetchMonitoring(false));
                                 <span>Usulan (Juta Rp)</span>
                             </div>
                             <div class="flex items-center gap-2">
-                                <span class="w-4 h-2.5 rounded-xs border-2 border-teal-600 bg-teal-50 inline-block" />
+                                <span class="w-4 h-2.5 rounded-xs border-2 border-purple-600 bg-purple-50 inline-block" />
                                 <span>Realisasi (Juta Rp)</span>
                             </div>
                         </div>
@@ -485,7 +485,7 @@ onMounted(() => fetchMonitoring(false));
                                             :title="`Tahun ${row.tahun} — Usulan: Rp ${formatNumber(row.usulan_juta)} Juta`"
                                         />
                                         <div
-                                            class="w-5 sm:w-6 rounded-t-md border-2 border-teal-600 bg-teal-50 transition-all duration-300"
+                                            class="w-5 sm:w-6 rounded-t-md border-2 border-purple-600 bg-purple-50 transition-all duration-300"
                                             :style="{ height: `${Math.max(4, Math.round((row.realisasi_juta / maxPeriodJuta) * 100))}%` }"
                                             :title="`Tahun ${row.tahun} — Realisasi: Rp ${formatNumber(row.realisasi_juta)} Juta`"
                                         />
@@ -497,7 +497,7 @@ onMounted(() => fetchMonitoring(false));
                                     v-for="row in monitoring.charts.antar_periode"
                                     :key="row.tahun"
                                     class="flex-1 text-center text-xs font-semibold tabular-nums"
-                                    :class="row.tahun === selectedYear ? 'text-teal-700' : 'text-slate-600'"
+                                    :class="row.tahun === selectedYear ? 'text-purple-700' : 'text-slate-600'"
                                 >
                                     {{ row.tahun }}
                                 </div>
@@ -508,20 +508,20 @@ onMounted(() => fetchMonitoring(false));
 
                 <!-- Indikator Kinerja Kwarda (IKK) + Kategori Sunda -->
                 <div v-if="monitoring?.ikk" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                    <!-- Maroon IKK Card -->
-                    <div class="lg:col-span-7 rounded-2xl bg-gradient-to-br from-[#7B0D2C] via-[#8F1237] to-[#5E0720] text-white p-6 shadow-sm flex flex-col justify-between gap-6">
+                    <!-- Formal Slate-Purple IKK Card -->
+                    <div class="lg:col-span-7 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-purple-950 text-white p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-6">
                         <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                             <div>
-                                <p class="text-[11px] font-semibold uppercase tracking-wider text-rose-200">
+                                <p class="text-[11px] font-semibold uppercase tracking-wider text-purple-200">
                                     Indikator Kinerja Kwarda (IKK) · Periode: Renja {{ selectedYear }}
                                 </p>
-                                <h2 class="text-2xl font-bold mt-1.5">
+                                <h2 class="text-xl sm:text-2xl font-bold mt-1.5">
                                     Laju Kinerja Organisasi
                                 </h2>
                             </div>
 
                             <!-- Dynamic Maskot Kinerja -->
-                            <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2.5 flex items-center gap-3 self-start">
+                            <div class="rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 flex items-center gap-3 self-start">
                                 <div class="w-12 h-12 rounded-lg bg-white/10 overflow-hidden flex items-center justify-center shrink-0">
                                     <img
                                         :src="monitoring.ikk.animasi"
@@ -530,13 +530,13 @@ onMounted(() => fetchMonitoring(false));
                                     />
                                 </div>
                                 <div>
-                                    <p class="text-[10px] font-semibold uppercase tracking-wider text-rose-200">
+                                    <p class="text-[10px] font-semibold uppercase tracking-wider text-purple-200">
                                         Maskot Kinerja
                                     </p>
                                     <p class="text-sm font-bold tracking-wide text-white">
                                         {{ monitoring.ikk.label }}
                                     </p>
-                                    <p class="text-[11px] text-rose-100/90 leading-tight">
+                                    <p class="text-[11px] text-slate-200 leading-tight">
                                         {{ monitoring.ikk.tagline }}
                                     </p>
                                 </div>
@@ -544,53 +544,53 @@ onMounted(() => fetchMonitoring(false));
                         </div>
 
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                            <div class="rounded-xl bg-black/25 border border-white/15 p-3.5">
-                                <p class="text-[10px] font-semibold uppercase tracking-wider text-rose-200">
+                            <div class="rounded-xl bg-white/10 border border-white/15 p-3.5">
+                                <p class="text-[10px] font-semibold uppercase tracking-wider text-purple-200">
                                     Skor Komposit
                                 </p>
                                 <p class="text-2xl font-bold mt-1 tabular-nums">
                                     {{ monitoring.ikk.skor_komposit }}%
                                 </p>
-                                <p class="text-[11px] text-rose-100/85 mt-1 leading-tight">
+                                <p class="text-[11px] text-slate-200 mt-1 leading-tight">
                                     {{ monitoring.ikk.tagline }}
                                 </p>
                             </div>
 
                             <div class="rounded-xl bg-white/10 border border-white/15 p-3.5">
-                                <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-rose-200">
+                                <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-purple-200">
                                     <span>Laporan Monev</span>
                                     <span class="text-white tabular-nums">{{ monitoring.ikk.monev_persen }}%</span>
                                 </div>
                                 <div class="mt-2.5 h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
-                                    <div class="h-full rounded-full bg-rose-200" :style="{ width: `${monitoring.ikk.monev_persen}%` }" />
+                                    <div class="h-full rounded-full bg-purple-300" :style="{ width: `${monitoring.ikk.monev_persen}%` }" />
                                 </div>
-                                <p class="text-[11px] text-rose-100/85 mt-2 tabular-nums">
+                                <p class="text-[11px] text-slate-300 mt-2 tabular-nums">
                                     {{ monitoring.kpi.selesai }} dari {{ monitoring.summary.total_program }} program
                                 </p>
                             </div>
 
                             <div class="rounded-xl bg-white/10 border border-white/15 p-3.5">
-                                <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-rose-200">
+                                <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-purple-200">
                                     <span>Serap Anggaran</span>
                                     <span class="text-white tabular-nums">{{ monitoring.ikk.serapan_persen }}%</span>
                                 </div>
                                 <div class="mt-2.5 h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
-                                    <div class="h-full rounded-full bg-emerald-300" :style="{ width: `${monitoring.ikk.serapan_persen}%` }" />
+                                    <div class="h-full rounded-full bg-purple-400" :style="{ width: `${monitoring.ikk.serapan_persen}%` }" />
                                 </div>
-                                <p class="text-[11px] text-rose-100/85 mt-2">
+                                <p class="text-[11px] text-slate-300 mt-2">
                                     Status: {{ monitoring.ikk.serapan_kategori }}
                                 </p>
                             </div>
 
                             <div class="rounded-xl bg-white/10 border border-white/15 p-3.5">
-                                <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-rose-200">
+                                <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-purple-200">
                                     <span>Capaian Peserta</span>
                                     <span class="text-white tabular-nums">{{ monitoring.ikk.peserta_persen }}%</span>
                                 </div>
                                 <div class="mt-2.5 h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
-                                    <div class="h-full rounded-full bg-amber-300" :style="{ width: `${monitoring.ikk.peserta_persen}%` }" />
+                                    <div class="h-full rounded-full bg-slate-300" :style="{ width: `${monitoring.ikk.peserta_persen}%` }" />
                                 </div>
-                                <p class="text-[11px] text-rose-100/85 mt-2 tabular-nums">
+                                <p class="text-[11px] text-slate-300 mt-2 tabular-nums">
                                     {{ formatNumber(monitoring.kpi.capaian_peserta) }} Peserta
                                 </p>
                             </div>
@@ -800,7 +800,7 @@ onMounted(() => fetchMonitoring(false));
                                     <div class="flex items-center gap-2.5">
                                         <div class="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
                                             <div
-                                                class="h-full rounded-full bg-teal-600 transition-all"
+                                                class="h-full rounded-full bg-purple-600 transition-all"
                                                 :style="{ width: `${item.progres}%` }"
                                             />
                                         </div>
@@ -818,7 +818,7 @@ onMounted(() => fetchMonitoring(false));
                                 </td>
 
                                 <td v-else-if="activeTab === 'anggaran'" class="py-3.5 px-4 whitespace-nowrap tabular-nums">
-                                    <p class="font-medium text-teal-700">{{ formatRupiah(item.anggaran_serapan) }}</p>
+                                    <p class="font-medium text-purple-700">{{ formatRupiah(item.anggaran_serapan) }}</p>
                                     <p class="text-xs text-slate-500">Pagu: {{ formatRupiah(item.anggaran_pagu) }}</p>
                                 </td>
 

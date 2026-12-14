@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -628,7 +628,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="switchLayer('kwarcab')"
-                        :class="activeLayer === 'kwarcab' ? 'bg-teal-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
+                        :class="activeLayer === 'kwarcab' ? 'bg-purple-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
                         class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition"
                     >
                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -643,7 +643,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="mapMode = 'perencanaan'"
-                        :class="mapMode === 'perencanaan' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:text-white'"
+                        :class="mapMode === 'perencanaan' ? 'bg-purple-700 text-white' : 'text-slate-300 hover:text-white'"
                         class="rounded-lg px-3 py-1.5 transition"
                     >
                         PERENCANAAN
@@ -651,7 +651,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="mapMode = 'realisasi'"
-                        :class="mapMode === 'realisasi' ? 'bg-teal-600 text-white' : 'text-slate-300 hover:text-white'"
+                        :class="mapMode === 'realisasi' ? 'bg-purple-600 text-white' : 'text-slate-300 hover:text-white'"
                         class="rounded-lg px-3 py-1.5 transition"
                     >
                         REALISASI
@@ -671,7 +671,7 @@ onBeforeUnmount(() => {
                 <select
                     v-model="focusRegion"
                     @change="handleDropdownChange"
-                    class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-teal-600 focus:outline-none"
+                    class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-purple-600 focus:outline-none"
                 >
                     <option value="all">-- Fokus Kab/Kota --</option>
                     <option v-for="r in allRegionNames" :key="r.id" :value="r.nama">
@@ -724,9 +724,9 @@ onBeforeUnmount(() => {
             </div>
         </div>
 
-        <!-- Real Leaflet + OpenStreetMap Canvas -->
-        <div class="relative flex-1 min-h-[440px] bg-slate-100">
-            <div ref="mapContainer" class="w-full h-[440px] z-0" :class="fullscreen ? '!h-full' : ''" />
+        <!-- Real Leaflet + Satellite Map Canvas -->
+        <div class="relative flex-1 min-h-[320px] sm:min-h-[440px] bg-slate-100">
+            <div ref="mapContainer" class="w-full h-[320px] sm:h-[440px] z-0" :class="fullscreen ? '!h-full' : ''" />
 
             <!-- Floating Legend Bottom-Left -->
             <div class="hidden sm:block absolute bottom-6 left-4 z-[450] rounded-xl bg-white/95 backdrop-blur-xs border border-slate-200/90 p-3 shadow-md text-[11px] space-y-1.5">
@@ -773,7 +773,7 @@ onBeforeUnmount(() => {
         <div class="px-5 sm:px-6 py-4 bg-white border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
             <template v-if="selectedPin">
                 <div class="min-w-0 max-w-xl">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-teal-600">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-purple-600">
                         Kegiatan #{{ selectedPin.nomor }} · {{ zoomedRegionName }}
                     </p>
                     <p class="text-sm font-bold text-slate-900 mt-0.5">{{ selectedPin.nama_titik }}</p>
@@ -792,7 +792,7 @@ onBeforeUnmount(() => {
                     </div>
                     <div>
                         <span class="text-slate-400 block">Progres</span>
-                        <span class="font-semibold text-teal-700">{{ selectedPin.progres }}%</span>
+                        <span class="font-semibold text-purple-700">{{ selectedPin.progres }}%</span>
                     </div>
                     <div>
                         <span class="text-slate-400 block">Kategori</span>
@@ -826,11 +826,11 @@ onBeforeUnmount(() => {
                     </div>
                     <div v-if="activeLayer === 'kwarda'">
                         <span class="text-slate-400 block">Realisasi</span>
-                        <span class="font-semibold text-teal-700">{{ formatRupiah(activeDetail.stat.anggaran_serapan) }}</span>
+                        <span class="font-semibold text-purple-700">{{ formatRupiah(activeDetail.stat.anggaran_serapan) }}</span>
                     </div>
                     <div v-else>
                         <span class="text-slate-400 block">Anggaran Cabang</span>
-                        <span class="font-semibold text-teal-700">{{ formatRupiah(activeDetail.stat.anggaran_cabang) }}</span>
+                        <span class="font-semibold text-purple-700">{{ formatRupiah(activeDetail.stat.anggaran_cabang) }}</span>
                     </div>
                     <div>
                         <span class="text-slate-400 block">Kategori</span>

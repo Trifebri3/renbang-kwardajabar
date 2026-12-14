@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
@@ -147,17 +147,17 @@ async function handleLogout() {
                 <button
                     type="button"
                     @click="switchToRenbang"
-                    class="w-full flex items-center justify-between gap-2.5 rounded-xl border border-teal-200 bg-teal-50/80 px-3 py-2.5 text-left hover:bg-teal-100/80 hover:border-teal-300 transition"
+                    class="w-full flex items-center justify-between gap-2.5 rounded-xl border border-purple-200 bg-purple-50/80 px-3 py-2.5 text-left hover:bg-purple-100/80 hover:border-purple-300 transition"
                 >
                     <div class="min-w-0">
-                        <span class="block text-[10px] font-semibold uppercase tracking-wider text-teal-700">
+                        <span class="block text-[10px] font-semibold uppercase tracking-wider text-purple-700">
                             Switch Workspace
                         </span>
                         <span class="block text-xs font-bold text-slate-900 truncate mt-0.5">
                             Buka Panel Renbang
                         </span>
                     </div>
-                    <svg class="w-4 h-4 text-teal-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <svg class="w-4 h-4 text-purple-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                     </svg>
                 </button>
@@ -207,7 +207,7 @@ async function handleLogout() {
                         type="button"
                         @click="switchToRenbang"
                         title="Buka Workspace Admin Renbang"
-                        class="inline-flex items-center gap-2 rounded-lg border border-teal-200 bg-teal-50 px-3.5 py-1.5 text-sm font-medium text-teal-800 hover:bg-teal-100 hover:border-teal-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 transition"
+                        class="inline-flex items-center gap-2 rounded-lg border border-purple-200 bg-purple-50 px-3.5 py-1.5 text-sm font-medium text-purple-800 hover:bg-purple-100 hover:border-purple-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 transition"
                     >
                         <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />

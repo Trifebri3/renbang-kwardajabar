@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { onMounted, ref } from 'vue';
 import SuperAdminLayout from '../layouts/SuperAdminLayout.vue';
 import api from '@/lib/axios';
@@ -65,7 +65,7 @@ onMounted(async () => {
                 </div>
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
                     <p class="text-xs font-medium text-slate-500">Master Bidang</p>
-                    <p class="text-2xl font-bold text-teal-700 mt-1 tabular-nums">{{ dashboard.stats.total_bidang }}</p>
+                    <p class="text-2xl font-bold text-purple-700 mt-1 tabular-nums">{{ dashboard.stats.total_bidang }}</p>
                 </div>
             </div>
 

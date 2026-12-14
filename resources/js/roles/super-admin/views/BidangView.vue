@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { onMounted, reactive, ref } from 'vue';
 import SuperAdminLayout from '../layouts/SuperAdminLayout.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
@@ -67,7 +67,7 @@ const memberForm = reactive({
 
 const colorBadges = {
     slate: 'bg-slate-900 text-white',
-    teal: 'bg-teal-600 text-white',
+    teal: 'bg-purple-600 text-white',
     sky: 'bg-sky-600 text-white',
     amber: 'bg-amber-600 text-white',
     emerald: 'bg-emerald-600 text-white',
@@ -405,7 +405,7 @@ onMounted(fetchBidangs);
                     <button
                         type="button"
                         @click="openEditModal(activeBidang)"
-                        class="rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-700 transition"
+                        class="rounded-xl bg-purple-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-purple-700 transition"
                     >
                         Ubah Identitas &amp; Banner/Logo
                     </button>
@@ -421,7 +421,7 @@ onMounted(fetchBidangs);
 
             <!-- Banner + Logo + Info Utama -->
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-                <div class="relative h-40 sm:h-48 bg-gradient-to-r from-slate-900 via-slate-800 to-teal-900 overflow-hidden">
+                <div class="relative h-40 sm:h-48 bg-gradient-to-r from-slate-900 via-slate-800 to-purple-900 overflow-hidden">
                     <img
                         v-if="activeBidang.banner_url"
                         :src="activeBidang.banner_url"
@@ -542,7 +542,7 @@ onMounted(fetchBidangs);
                     <button
                         type="submit"
                         :disabled="saving"
-                        class="rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60 transition"
+                        class="rounded-xl bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700 disabled:opacity-60 transition"
                     >
                         {{ activeBidang.user ? 'Perbarui Akun' : 'Buat Akun Akses' }}
                     </button>
@@ -599,7 +599,7 @@ onMounted(fetchBidangs);
                         >
                             <div>
                                 <p class="text-sm font-semibold text-slate-900">
-                                    <span v-if="sub.kode" class="text-teal-700 mr-1">{{ sub.kode }}.</span>
+                                    <span v-if="sub.kode" class="text-purple-700 mr-1">{{ sub.kode }}.</span>
                                     {{ sub.nama }}
                                 </p>
                                 <p v-if="sub.deskripsi" class="text-xs text-slate-500 mt-0.5">{{ sub.deskripsi }}</p>
@@ -663,7 +663,7 @@ onMounted(fetchBidangs);
                         <button
                             type="submit"
                             :disabled="saving"
-                            class="w-full rounded-lg bg-teal-600 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-60 transition"
+                            class="w-full rounded-lg bg-purple-600 py-2 text-xs font-semibold text-white hover:bg-purple-700 disabled:opacity-60 transition"
                         >
                             + Tambah Anggota Tim
                         </button>
@@ -839,7 +839,7 @@ onMounted(fetchBidangs);
                                 </td>
                                 <td class="py-4 px-4 text-center text-xs whitespace-nowrap">
                                     <span class="font-semibold text-slate-900">{{ item.sub_bidangs_count ?? 0 }}</span> Sub ·
-                                    <span class="font-semibold text-teal-700">{{ item.members_count ?? 0 }}</span> Tim
+                                    <span class="font-semibold text-purple-700">{{ item.members_count ?? 0 }}</span> Tim
                                 </td>
                                 <td class="py-4 px-4 text-center whitespace-nowrap">
                                     <span
@@ -860,7 +860,7 @@ onMounted(fetchBidangs);
                                     <button
                                         type="button"
                                         @click="openEditModal(item)"
-                                        class="rounded-lg bg-teal-50 border border-teal-200 px-2.5 py-1 text-xs font-semibold text-teal-700 hover:bg-teal-100 transition"
+                                        class="rounded-lg bg-purple-50 border border-purple-200 px-2.5 py-1 text-xs font-semibold text-purple-700 hover:bg-purple-100 transition"
                                     >
                                         Ubah
                                     </button>
@@ -1106,7 +1106,7 @@ onMounted(fetchBidangs);
                     </div>
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="copyModalOpen = false" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700">Batal</button>
-                        <button type="button" @click="handleCopyFromPeriode" :disabled="!copySourcePeriodeId || saving" class="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-60">
+                        <button type="button" @click="handleCopyFromPeriode" :disabled="!copySourcePeriodeId || saving" class="rounded-xl bg-purple-600 px-4 py-2 text-xs font-semibold text-white hover:bg-purple-700 disabled:opacity-60">
                             {{ saving ? 'Menyalin...' : 'Salin Struktur Bidang' }}
                         </button>
                     </div>
