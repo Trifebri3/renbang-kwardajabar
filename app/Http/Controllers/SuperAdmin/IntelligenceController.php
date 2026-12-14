@@ -127,7 +127,7 @@ class IntelligenceController extends Controller
         ]);
     }
 
-    public function downloadPdf(IntelligenceReport $report): Response
+    public function downloadPdf(Request $request, IntelligenceReport $report): Response
     {
         $report->load(['approver:id,name']);
 
@@ -158,6 +158,8 @@ class IntelligenceController extends Controller
 
         $filename = "Annual-Performance-Report-TA-{$report->tahun}.pdf";
 
-        return $pdf->download($filename);
+        return $request->boolean('inline')
+            ? $pdf->stream($filename)
+            : $pdf->download($filename);
     }
 }

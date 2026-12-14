@@ -187,6 +187,14 @@ function downloadReportPdf() {
     toast.success('Mengunduh PDF Laporan', `Annual Performance Report TA ${selectedReport.value.tahun} (.pdf) sedang diunduh.`);
 }
 
+const showLivePdf = ref(false);
+const livePdfTs = ref(Date.now());
+function openLiveReportPdf() {
+    if (!selectedReport.value) return;
+    livePdfTs.value = Date.now();
+    showLivePdf.value = true;
+}
+
 async function submitKoordinasi() {
     processing.value = true;
     try {
@@ -426,6 +434,13 @@ onMounted(fetchAll);
                         <div class="flex flex-wrap gap-2">
                             <button
                                 type="button"
+                                @click="openLiveReportPdf"
+                                class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 transition"
+                            >
+                                Live PDF
+                            </button>
+                            <button
+                                type="button"
                                 @click="downloadReportPdf"
                                 class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition"
                             >
@@ -590,5 +605,50 @@ onMounted(fetchAll);
                 </div>
             </div>
         </template>
+    </div>
+
+    <div
+        v-if="showLivePdf && selectedReport"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-xs p-4"
+        @click.self="showLivePdf = false"
+    >
+        <div class="w-full max-w-5xl rounded-2xl bg-white shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Live Preview PDF · {{ selectedReport.judul }}</h3>
+                    <p class="text-xs text-slate-500">Status: <strong class="uppercase">{{ selectedReport.status }}</strong></p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button
+                        type="button"
+                        @click="livePdfTs = Date.now()"
+                        class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                        Muat Ulang
+                    </button>
+                    <button
+                        type="button"
+                        @click="downloadReportPdf"
+                        class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-700"
+                    >
+                        Download PDF
+                    </button>
+                    <button
+                        type="button"
+                        @click="showLivePdf = false"
+                        class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                    >
+                        Tutup
+                    </button>
+                </div>
+            </div>
+            <div class="flex-1 bg-slate-100 p-3 overflow-hidden">
+                <iframe
+                    :src="`${apiPrefix}/intelligence/${selectedReport.id}/pdf?inline=1&t=${livePdfTs}`"
+                    title="Live Preview PDF Laporan"
+                    class="w-full h-[76vh] rounded-xl border border-slate-200 bg-white"
+                />
+            </div>
+        </div>
     </div>
 </template>

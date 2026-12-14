@@ -51,6 +51,13 @@ class EvaluasiLaporanController extends Controller
             ->latest('id')
             ->first();
 
+        $statusLabel = match ($latestReport?->status) {
+            'approved' => 'Disetujui · Data Tervalidasi',
+            'reviewed' => 'Dalam Review · Menunggu Persetujuan',
+            'draft' => 'Draft Tersimpan · Menunggu Review',
+            default => 'Menunggu Persetujuan Manajemen',
+        };
+
         $consolidated = $approvedReport?->raw_snapshot ?? $intelligence->consolidate($activePeriode, $year);
 
         $serapanPct = (float) ($consolidated['serapan_persen'] ?? 0);
@@ -114,8 +121,9 @@ class EvaluasiLaporanController extends Controller
             ],
             'annual_review' => [
                 'is_approved' => (bool) $approvedReport,
+                'has_report' => (bool) $latestReport,
                 'workflow_status' => $latestReport?->status ?? 'draft',
-                'status' => $approvedReport ? 'Disetujui · Data Tervalidasi' : 'Menunggu Persetujuan Manajemen',
+                'status' => $statusLabel,
                 'approved_by' => $approvedReport?->approver?->name,
                 'approved_at' => $approvedReport?->approved_at?->format('d M Y H:i'),
                 'reviewed_by' => $latestReport?->reviewer?->name,
@@ -147,15 +155,15 @@ class EvaluasiLaporanController extends Controller
                     'impact' => number_format($consolidated['capaian_peserta'] ?? 0, 0, ',', '.') . '/' . number_format($consolidated['target_peserta'] ?? 0, 0, ',', '.') . " peserta ({$pesertaPct}%) · {$kwarcabTerisi}/27 Kwarcab melapor",
                     'improve_next' => $latestReport?->strategic_recommendations ?? 'Lengkapi pelaporan realisasi bidang dan tindak lanjuti isu koordinasi terbuka sebelum evaluasi semester.',
                 ],
-                'components' => $approvedReport ? [
-                    'executive_summary' => $approvedReport->executive_summary,
-                    'strategic_achievement' => $approvedReport->strategic_achievement,
-                    'financial_performance' => $approvedReport->financial_performance,
-                    'program_performance' => $approvedReport->program_performance,
-                    'challenges_findings' => $approvedReport->challenges_findings,
-                    'strategic_recommendations' => $approvedReport->strategic_recommendations,
-                    'next_year_planning' => $approvedReport->next_year_planning,
-                    'cross_program_analysis' => $approvedReport->cross_program_analysis ?? [],
+                'components' => $latestReport ? [
+                    'executive_summary' => $latestReport->executive_summary,
+                    'strategic_achievement' => $latestReport->strategic_achievement,
+                    'financial_performance' => $latestReport->financial_performance,
+                    'program_performance' => $latestReport->program_performance,
+                    'challenges_findings' => $latestReport->challenges_findings,
+                    'strategic_recommendations' => $latestReport->strategic_recommendations,
+                    'next_year_planning' => $latestReport->next_year_planning,
+                    'cross_program_analysis' => $latestReport->cross_program_analysis ?? [],
                 ] : null,
             ],
             'audit_trail' => $auditTrail,
@@ -178,7 +186,14 @@ class EvaluasiLaporanController extends Controller
             ->latest('approved_at')
             ->first();
 
-        $report = $approvedReport ?? $intelligence->generateReport($activePeriode, $year, $request->user()?->id);
+        $latestReport = $approvedReport ?? IntelligenceReport::query()
+            ->with(['approver:id,name'])
+            ->when($activePeriode, fn ($q) => $q->where('periode_id', $activePeriode->id))
+            ->where('tahun', $year)
+            ->latest('id')
+            ->first();
+
+        $report = $latestReport ?? $intelligence->generateReport($activePeriode, $year, $request->user()?->id);
 
         $logoPath = public_path('logo.png');
         $logoBase64 = file_exists($logoPath)
@@ -205,6 +220,10 @@ class EvaluasiLaporanController extends Controller
             ],
         ])->setPaper('a4', 'portrait');
 
-        return $pdf->download("Annual-Performance-Report-TA-{$year}.pdf");
+        $filename = "Annual-Performance-Report-TA-{$year}.pdf";
+
+        return $request->boolean('inline')
+            ? $pdf->stream($filename)
+            : $pdf->download($filename);
     }
 }

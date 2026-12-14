@@ -10,6 +10,10 @@ const selectedYear = ref(2026);
 const activeSubmodule = ref('kpi');
 const years = ref([2025, 2026, 2027, 2028, 2029, 2030]);
 const loading = ref(true);
+const showLivePdfModal = ref(false);
+const pdfTimestamp = ref(Date.now());
+
+const livePdfUrl = computed(() => `/api/admin/evaluasi-laporan/pdf?tahun=${selectedYear.value}&inline=1&t=${pdfTimestamp.value}`);
 
 const submodules = [
     { key: 'kpi', label: 'Evaluasi Kinerja & KPI' },
@@ -74,6 +78,7 @@ async function fetchEvaluasi(year, notify = false) {
             params: { tahun: year },
         });
         evaluasi.value = data;
+        pdfTimestamp.value = Date.now();
         if (Array.isArray(data.available_years)) {
             years.value = data.available_years;
         }
@@ -90,6 +95,11 @@ async function fetchEvaluasi(year, notify = false) {
 function downloadAnnualPdf() {
     window.open(`/api/admin/evaluasi-laporan/pdf?tahun=${selectedYear.value}`, '_blank');
     toast.success('Mengunduh Laporan Resmi PDF', `Laporan Kinerja Tahunan TA ${selectedYear.value} beserta grafik statistik sedang diunduh.`);
+}
+
+function openLivePdf() {
+    pdfTimestamp.value = Date.now();
+    showLivePdfModal.value = true;
 }
 
 onMounted(() => fetchEvaluasi(selectedYear.value, false));
@@ -129,6 +139,14 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
                             {{ year }}
                         </button>
                     </div>
+
+                    <button
+                        type="button"
+                        @click="openLivePdf"
+                        class="rounded-xl border border-purple-400/40 bg-purple-700/80 text-white px-3.5 py-2 text-xs font-semibold hover:bg-purple-600 transition"
+                    >
+                        Live Preview PDF
+                    </button>
 
                     <button
                         type="button"
@@ -444,7 +462,24 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
 
             <!-- SUBMODUL 6: LAPORAN, REKOMENDASI & JEJAK AUDIT -->
             <div v-else-if="activeSubmodule === 'laporan'" class="space-y-5">
-                <div v-if="evaluasi?.annual_review?.is_approved && evaluasi.annual_review.components" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div
+                    v-if="evaluasi?.annual_review?.components && !evaluasi?.annual_review?.is_approved"
+                    class="rounded-2xl border border-purple-200 bg-purple-50/70 px-5 py-3.5 text-xs sm:text-sm text-purple-900 flex flex-wrap items-center justify-between gap-2"
+                >
+                    <div>
+                        <strong class="uppercase">[{{ evaluasi.annual_review.workflow_status }}]</strong>
+                        Hasil simpan draft / review laporan TA {{ selectedYear }} sudah tampil di Evaluasi &amp; Laporan dan Live PDF. Menunggu persetujuan akhir pimpinan.
+                    </div>
+                    <button
+                        type="button"
+                        @click="openLivePdf"
+                        class="rounded-lg bg-purple-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-800 transition"
+                    >
+                        Buka Live PDF
+                    </button>
+                </div>
+
+                <div v-if="evaluasi?.annual_review?.components" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div
                         v-for="comp in reportComponentLabels"
                         :key="comp.key"
@@ -461,8 +496,41 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
                     </div>
                 </div>
                 <div v-else class="rounded-2xl border border-amber-200 bg-amber-50/60 p-5 text-xs sm:text-sm text-amber-900">
-                    <strong>Menunggu Persetujuan Laporan Tahunan ({{ selectedYear }}):</strong>
-                    Laporan resmi akan tampil di sini setelah di-generate, direview, dan disetujui (<em>Approved</em>) melalui Data Intelligence Center.
+                    <strong>Belum Ada Draft Laporan ({{ selectedYear }}):</strong>
+                    Generate dan simpan draft/review laporan melalui Data Intelligence Center agar narasi 7 komponen tampil di sini.
+                </div>
+
+                <!-- Live PDF Preview Inline -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">Live Preview PDF · Annual Performance Report TA {{ selectedYear }}</h3>
+                            <p class="text-xs text-slate-500">Pratinjau langsung dokumen PDF sesuai data terbaru (Draft / Reviewed / Approved).</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button
+                                type="button"
+                                @click="pdfTimestamp = Date.now()"
+                                class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                                Muat Ulang PDF
+                            </button>
+                            <button
+                                type="button"
+                                @click="downloadAnnualPdf"
+                                class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-700"
+                            >
+                                Download PDF
+                            </button>
+                        </div>
+                    </div>
+                    <div class="bg-slate-100 p-3">
+                        <iframe
+                            :src="livePdfUrl"
+                            title="Live Preview PDF Laporan Tahunan"
+                            class="w-full h-[680px] rounded-xl border border-slate-200 bg-white"
+                        />
+                    </div>
                 </div>
 
                 <!-- Audit Trail Table -->
@@ -493,6 +561,52 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
                         </table>
                     </div>
                     <p v-else class="p-6 text-xs text-slate-500">Belum ada riwayat evaluasi untuk tahun {{ selectedYear }}.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Live Preview PDF -->
+        <div
+            v-if="showLivePdfModal"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-xs p-4"
+            @click.self="showLivePdfModal = false"
+        >
+            <div class="w-full max-w-5xl rounded-2xl bg-white shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+                <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Live Preview PDF · Annual Performance Report TA {{ selectedYear }}</h3>
+                        <p class="text-xs text-slate-500">Status: {{ evaluasi?.annual_review?.status || 'Memuat...' }}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button
+                            type="button"
+                            @click="pdfTimestamp = Date.now()"
+                            class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                            Muat Ulang
+                        </button>
+                        <button
+                            type="button"
+                            @click="downloadAnnualPdf"
+                            class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-700"
+                        >
+                            Download PDF
+                        </button>
+                        <button
+                            type="button"
+                            @click="showLivePdfModal = false"
+                            class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                        >
+                            Tutup
+                        </button>
+                    </div>
+                </div>
+                <div class="flex-1 bg-slate-100 p-3 overflow-hidden">
+                    <iframe
+                        :src="livePdfUrl"
+                        title="Live Preview PDF"
+                        class="w-full h-[76vh] rounded-xl border border-slate-200 bg-white"
+                    />
                 </div>
             </div>
         </div>
