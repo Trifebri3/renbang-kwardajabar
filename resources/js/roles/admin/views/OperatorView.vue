@@ -32,6 +32,10 @@ const editModalOpen = ref(false);
 const editingKegiatan = ref(null);
 const dokumentasiFile = ref(null);
 const editForm = reactive({
+    waktu: '',
+    lokasi: '',
+    wilayah: '',
+    peserta: '',
     realisasi_serap: 0,
     progres: 0,
     capaian_peserta: 0,
@@ -111,6 +115,10 @@ async function fetchOperator(notify = false) {
 function openEditModal(keg) {
     editingKegiatan.value = keg;
     dokumentasiFile.value = null;
+    editForm.waktu = keg.waktu === '-' ? '' : (keg.waktu || '');
+    editForm.lokasi = keg.lokasi === '-' ? '' : (keg.lokasi || '');
+    editForm.wilayah = keg.wilayah === '-' ? '' : (keg.wilayah || '');
+    editForm.peserta = keg.peserta === '-' ? '' : (keg.peserta || '');
     editForm.realisasi_serap = keg.realisasi_serap || 0;
     editForm.progres = keg.progres || 0;
     editForm.capaian_peserta = keg.capaian_peserta || 0;
@@ -129,6 +137,10 @@ async function submitRealisasi() {
     saving.value = true;
     try {
         const formData = new FormData();
+        formData.append('waktu', editForm.waktu || '');
+        formData.append('lokasi', editForm.lokasi || '');
+        formData.append('wilayah', editForm.wilayah || '');
+        formData.append('peserta', editForm.peserta || '');
         formData.append('realisasi_serap', String(editForm.realisasi_serap));
         formData.append('progres', String(editForm.progres));
         formData.append('capaian_peserta', String(editForm.capaian_peserta));
@@ -521,7 +533,7 @@ onMounted(() => fetchOperator(false));
             <div v-if="editModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
                 <div @click="!saving && (editModalOpen = false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs" />
 
-                <div class="relative z-10 w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden">
+                <div class="relative z-10 w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white border border-slate-200 shadow-xl">
                     <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                         <div>
                             <h3 class="text-base font-bold text-slate-900">Input Realisasi &amp; Ketercapaian</h3>
@@ -534,6 +546,48 @@ onMounted(() => fetchOperator(false));
                         <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
                             <p class="text-xs font-semibold text-slate-900">{{ editingKegiatan?.nama_kegiatan }}</p>
                             <p class="text-[11px] text-slate-500 mt-0.5">{{ editingKegiatan?.nama_program }}</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Waktu Pelaksanaan (Bulan)</label>
+                                <input
+                                    v-model="editForm.waktu"
+                                    type="text"
+                                    placeholder="Misal: Agustus 2026"
+                                    class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-purple-700 focus:outline-none"
+                                />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Target Peserta</label>
+                                <input
+                                    v-model="editForm.peserta"
+                                    type="text"
+                                    placeholder="Misal: 300 Orang"
+                                    class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-purple-700 focus:outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Tempat / Lokasi Kegiatan</label>
+                                <input
+                                    v-model="editForm.lokasi"
+                                    type="text"
+                                    placeholder="Tempat pelaksanaan..."
+                                    class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-purple-700 focus:outline-none"
+                                />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Wilayah (Kab/Kota)</label>
+                                <input
+                                    v-model="editForm.wilayah"
+                                    type="text"
+                                    placeholder="Misal: Kota Bandung"
+                                    class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-purple-700 focus:outline-none"
+                                />
+                            </div>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

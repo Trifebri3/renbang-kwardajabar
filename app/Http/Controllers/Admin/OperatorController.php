@@ -148,6 +148,10 @@ class OperatorController extends Controller
         OperatorRealisasiExcelService $excel,
     ): JsonResponse {
         $validated = $request->validate([
+            'waktu' => ['nullable', 'string', 'max:80'],
+            'lokasi' => ['nullable', 'string', 'max:255'],
+            'wilayah' => ['nullable', 'string', 'max:120'],
+            'peserta' => ['nullable', 'string', 'max:80'],
             'realisasi_serap' => ['required', 'integer', 'min:0'],
             'progres' => ['required', 'integer', 'min:0', 'max:100'],
             'capaian_peserta' => ['required', 'integer', 'min:0'],
@@ -171,11 +175,10 @@ class OperatorController extends Controller
             'status' => $status,
         ];
 
-        if (array_key_exists('output', $validated)) {
-            $updateData['output'] = $validated['output'];
-        }
-        if (array_key_exists('outcome', $validated)) {
-            $updateData['outcome'] = $validated['outcome'];
+        foreach (['waktu', 'lokasi', 'wilayah', 'peserta', 'output', 'outcome'] as $field) {
+            if (array_key_exists($field, $validated)) {
+                $updateData[$field] = $validated[$field];
+            }
         }
         if ($request->hasFile('dokumentasi')) {
             $updateData['dokumentasi_path'] = $request->file('dokumentasi')->store('dokumentasi', 'public');

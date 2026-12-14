@@ -20,6 +20,23 @@ const selectedProgram = ref('all');
 const selectedWilayah = ref('all');
 const activeTab = ref('dashboard');
 const showKwarcabSlide = ref(false);
+const detailModalProgram = ref(null);
+const detailModalKegiatan = ref(null);
+
+function openProgramDetail(item) {
+    detailModalKegiatan.value = null;
+    detailModalProgram.value = item;
+}
+
+function openKegiatanDetail(k) {
+    detailModalProgram.value = null;
+    detailModalKegiatan.value = k;
+}
+
+function closeDetailModal() {
+    detailModalProgram.value = null;
+    detailModalKegiatan.value = null;
+}
 
 function handleMapLayerChange(layer) {
     showKwarcabSlide.value = layer === 'kwarcab';
@@ -809,6 +826,7 @@ onMounted(() => fetchMonitoring(false));
                                 <th class="py-3 px-4 text-right">Anggaran &amp; Penyerapan</th>
                                 <th class="py-3 px-4">Output &amp; Outcome</th>
                                 <th class="py-3 px-4 text-center">Dokumentasi</th>
+                                <th class="py-3 px-4 text-right">Detail</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-xs">
@@ -842,6 +860,15 @@ onMounted(() => fetchMonitoring(false));
                                         Lihat File
                                     </a>
                                     <span v-else class="text-slate-400">-</span>
+                                </td>
+                                <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                    <button
+                                        type="button"
+                                        @click="openKegiatanDetail(k)"
+                                        class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                                    >
+                                        Detail
+                                    </button>
                                 </td>
                             </tr>
                         </tbody>
@@ -907,12 +934,21 @@ onMounted(() => fetchMonitoring(false));
                                 </td>
 
                                 <td class="py-3.5 px-6 text-right whitespace-nowrap">
-                                    <span
-                                        class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium"
-                                        :class="statusClasses[item.status] || 'bg-slate-50 text-slate-700 border-slate-200'"
-                                    >
-                                        {{ item.status }}
-                                    </span>
+                                    <div class="inline-flex items-center gap-2">
+                                        <span
+                                            class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium"
+                                            :class="statusClasses[item.status] || 'bg-slate-50 text-slate-700 border-slate-200'"
+                                        >
+                                            {{ item.status }}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            @click="openProgramDetail(item)"
+                                            class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                                        >
+                                            Detail
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>
@@ -926,5 +962,144 @@ onMounted(() => fetchMonitoring(false));
                 </div>
             </div>
         </div>
+
+        <Teleport to="body">
+            <div
+                v-if="detailModalProgram || detailModalKegiatan"
+                class="fixed inset-0 z-50 flex items-center justify-center p-4"
+                role="dialog"
+                aria-modal="true"
+            >
+                <div @click="closeDetailModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs" />
+
+                <div class="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white border border-slate-200 shadow-xl">
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-start justify-between gap-4 sticky top-0 bg-white z-10">
+                        <div>
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-purple-700">
+                                {{ detailModalKegiatan ? 'Detail Monitoring & Evaluasi Kegiatan' : 'Detail Monitoring Program' }}
+                            </p>
+                            <h3 class="text-base font-bold text-slate-900 mt-0.5">
+                                {{ detailModalKegiatan ? detailModalKegiatan.nama : detailModalProgram?.nama_program }}
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                {{ detailModalKegiatan ? `${detailModalKegiatan.bidang} · ${detailModalKegiatan.nama_program}` : `${detailModalProgram?.bidang} · ${detailModalProgram?.kode}` }}
+                            </p>
+                        </div>
+                        <button type="button" @click="closeDetailModal" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+                    </div>
+
+                    <div v-if="detailModalKegiatan" class="p-6 space-y-4 text-xs">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl bg-slate-50 border border-slate-100 p-4">
+                            <div>
+                                <span class="text-slate-400 block">Waktu Pelaksanaan</span>
+                                <span class="font-semibold text-slate-900 mt-0.5 block">{{ detailModalKegiatan.waktu || '-' }}</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-400 block">Tempat / Lokasi</span>
+                                <span class="font-semibold text-slate-900 mt-0.5 block">{{ detailModalKegiatan.lokasi || '-' }}</span>
+                                <span class="text-[11px] text-slate-500">{{ detailModalKegiatan.wilayah || '-' }}</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-400 block">Jumlah Peserta</span>
+                                <span class="font-semibold text-slate-900 mt-0.5 block">{{ detailModalKegiatan.capaian_peserta }} / {{ detailModalKegiatan.peserta_label }}</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="rounded-xl border border-slate-200 p-4">
+                                <span class="text-slate-400 block">Jumlah Anggaran (Pagu NPHD)</span>
+                                <span class="text-base font-bold text-slate-900 tabular-nums mt-1 block">{{ formatRupiah(detailModalKegiatan.bantuan_nphd) }}</span>
+                            </div>
+                            <div class="rounded-xl border border-slate-200 p-4">
+                                <span class="text-slate-400 block">Penyerapan Anggaran ({{ detailModalKegiatan.progres }}%)</span>
+                                <span class="text-base font-bold text-purple-700 tabular-nums mt-1 block">{{ formatRupiah(detailModalKegiatan.realisasi_serap) }}</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="rounded-xl border border-slate-200 p-4">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Output</span>
+                                <p class="text-sm text-slate-800 mt-1 leading-relaxed">{{ detailModalKegiatan.output || '-' }}</p>
+                            </div>
+                            <div class="rounded-xl border border-slate-200 p-4">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Outcome</span>
+                                <p class="text-sm text-slate-800 mt-1 leading-relaxed">{{ detailModalKegiatan.outcome || '-' }}</p>
+                            </div>
+                        </div>
+
+                        <div class="rounded-xl border border-slate-200 p-4 flex items-center justify-between gap-3">
+                            <div>
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Dokumentasi Kegiatan</span>
+                                <p class="text-xs text-slate-600 mt-0.5">{{ detailModalKegiatan.dokumentasi_url ? 'Berkas dokumentasi tersedia' : 'Belum ada dokumentasi diunggah' }}</p>
+                            </div>
+                            <a
+                                v-if="detailModalKegiatan.dokumentasi_url"
+                                :href="detailModalKegiatan.dokumentasi_url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                            >
+                                Buka Dokumentasi
+                            </a>
+                        </div>
+                    </div>
+
+                    <div v-else-if="detailModalProgram" class="p-6 space-y-4 text-xs">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl bg-slate-50 border border-slate-100 p-4">
+                            <div>
+                                <span class="text-slate-400 block">Jumlah Anggaran</span>
+                                <span class="font-bold text-slate-900 tabular-nums mt-0.5 block">{{ formatRupiah(detailModalProgram.anggaran_pagu) }}</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-400 block">Penyerapan Anggaran</span>
+                                <span class="font-bold text-purple-700 tabular-nums mt-0.5 block">{{ formatRupiah(detailModalProgram.anggaran_serapan) }}</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-400 block">Progres &amp; Peserta</span>
+                                <span class="font-bold text-slate-900 tabular-nums mt-0.5 block">{{ detailModalProgram.progres }}% · {{ detailModalProgram.capaian_peserta }}/{{ detailModalProgram.target_peserta }}</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <p class="font-bold text-slate-900 text-sm">Rincian Kegiatan ({{ detailModalProgram.kegiatan_items?.length || 0 }})</p>
+                            <div
+                                v-for="(k, i) in detailModalProgram.kegiatan_items || []"
+                                :key="`prog-k-${i}`"
+                                class="rounded-xl border border-slate-200 p-4 space-y-2"
+                            >
+                                <div class="flex items-start justify-between gap-2">
+                                    <p class="font-bold text-slate-900 text-sm">{{ k.nama }}</p>
+                                    <span class="font-semibold text-purple-700 tabular-nums whitespace-nowrap">{{ k.progres }}%</span>
+                                </div>
+                                <p class="text-slate-600">
+                                    <span class="font-semibold">Waktu:</span> {{ k.waktu }} ·
+                                    <span class="font-semibold">Tempat:</span> {{ k.lokasi }} ({{ k.wilayah || '-' }}) ·
+                                    <span class="font-semibold">Peserta:</span> {{ k.capaian_peserta }}/{{ k.peserta_label }}
+                                </p>
+                                <p class="text-slate-700 tabular-nums">
+                                    <span class="font-semibold">Anggaran:</span> {{ formatRupiah(k.bantuan_nphd) }} ·
+                                    <span class="font-semibold">Serapan:</span> {{ formatRupiah(k.realisasi_serap) }}
+                                </p>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                                    <div class="rounded-lg bg-slate-50 p-2.5">
+                                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Output</span>
+                                        <span class="text-slate-700">{{ k.output || '-' }}</span>
+                                    </div>
+                                    <div class="rounded-lg bg-slate-50 p-2.5">
+                                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Outcome</span>
+                                        <span class="text-slate-700">{{ k.outcome || '-' }}</span>
+                                    </div>
+                                </div>
+                                <div v-if="k.dokumentasi_url" class="pt-1">
+                                    <a :href="k.dokumentasi_url" target="_blank" rel="noopener noreferrer" class="text-purple-700 font-semibold hover:underline">
+                                        Lihat Dokumentasi Kegiatan &rarr;
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </Teleport>
     </AdminLayout>
 </template>
