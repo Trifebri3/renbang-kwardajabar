@@ -83,10 +83,11 @@
             font-weight: bold;
         }
         .kpi-val {
-            font-size: 14px;
+            font-size: 11.5px;
             font-weight: bold;
             color: #0f172a;
             margin-top: 3px;
+            white-space: nowrap;
         }
         .kpi-val-purple { color: #6b21a8; }
         .kpi-sub {
@@ -97,7 +98,6 @@
 
         .section {
             margin-bottom: 12px;
-            page-break-inside: avoid;
         }
         .section-title {
             font-size: 10.5px;

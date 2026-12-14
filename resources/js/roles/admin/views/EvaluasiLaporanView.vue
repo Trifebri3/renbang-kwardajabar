@@ -7,8 +7,33 @@ import { useToastStore } from '@/stores/toast';
 const toast = useToastStore();
 const evaluasi = ref(null);
 const selectedYear = ref(2026);
+const activeSubmodule = ref('kpi');
 const years = ref([2025, 2026, 2027, 2028, 2029, 2030]);
 const loading = ref(true);
+
+const submodules = [
+    { key: 'kpi', label: 'Evaluasi Kinerja & KPI' },
+    { key: 'keuangan', label: 'Evaluasi Keuangan' },
+    { key: 'program', label: 'Evaluasi Program' },
+    { key: 'dampak', label: 'Hasil & Dampak' },
+    { key: 'manajemen', label: 'Tinjauan Manajemen' },
+    { key: 'laporan', label: 'Laporan & Jejak Audit' },
+];
+
+const statusClasses = {
+    Terverifikasi: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    'Menunggu Review': 'bg-amber-50 text-amber-700 border-amber-200',
+};
+
+const reportComponentLabels = [
+    { key: 'executive_summary', title: '1. Ringkasan Eksekutif', subtitle: 'Gambaran umum performa organisasi.' },
+    { key: 'strategic_achievement', title: '2. Capaian Strategis', subtitle: 'Ketercapaian sasaran Renstra.' },
+    { key: 'financial_performance', title: '3. Kinerja Keuangan', subtitle: 'Analisis realisasi dan efisiensi anggaran.' },
+    { key: 'program_performance', title: '4. Kinerja Program', subtitle: 'Capaian output dan pelaksanaan kegiatan.' },
+    { key: 'challenges_findings', title: '5. Kendala & Temuan', subtitle: 'Deviasi, kendala, dan isu koordinasi.' },
+    { key: 'strategic_recommendations', title: '6. Rekomendasi Strategis', subtitle: 'Langkah perbaikan dan tindak lanjut.' },
+    { key: 'next_year_planning', title: '7. Perencanaan Tahun Berikutnya', subtitle: 'Masukan untuk siklus Renja mendatang.' },
+];
 
 function formatRupiah(amount) {
     return new Intl.NumberFormat('id-ID', {
@@ -30,33 +55,16 @@ const maxTrendPagu = computed(() => {
 const comparisonInsight = computed(() => {
     const ar = evaluasi.value?.annual_review;
     if (!ar) return '';
-    const pagu = formatRupiah(ar.anggaran_pagu);
-    const serap = formatRupiah(ar.anggaran_serapan);
     const dev = Number(ar.deviasi_keuangan_vs_fisik || 0);
     const devText =
         dev === 0
-            ? 'berimbang (0 poin deviasi)'
+            ? 'seimbang (0 poin deviasi)'
             : dev > 0
-              ? `serapan keuangan lebih cepat ${dev} poin dibanding progres fisik`
-              : `progres fisik lebih cepat ${Math.abs(dev)} poin dibanding serapan keuangan`;
+              ? `serapan anggaran lebih tinggi ${dev} poin dibanding progres fisik`
+              : `progres fisik lebih tinggi ${Math.abs(dev)} poin dibanding serapan anggaran`;
 
-    return `Pada TA ${selectedYear.value}, total pagu NPHD tercatat ${pagu} dengan realisasi serapan ${serap} (${ar.penyerapan_anggaran}%) dan capaian fisik pelaksanaan ${ar.rata_rata_ketercapaian}% (${ar.kegiatan_selesai}/${ar.total_kegiatan} kegiatan selesai). Perbandingan keuangan terhadap fisik saat ini ${devText}.`;
+    return `Pada TA ${selectedYear.value}, total pagu sebesar ${formatRupiah(ar.anggaran_pagu)} dengan realisasi ${formatRupiah(ar.anggaran_serapan)} (${ar.penyerapan_anggaran}%) dan penyelesaian program ${ar.rata_rata_ketercapaian}% (${ar.kegiatan_selesai}/${ar.total_kegiatan} kegiatan selesai). Kondisi keuangan vs fisik saat ini ${devText}.`;
 });
-
-const statusClasses = {
-    Terverifikasi: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    'Menunggu Review': 'bg-amber-50 text-amber-700 border-amber-200',
-};
-
-const reportComponentLabels = [
-    { key: 'executive_summary', title: '1. Executive Summary', subtitle: 'Ringkasan performa organisasi.' },
-    { key: 'strategic_achievement', title: '2. Strategic Achievement', subtitle: 'Ketercapaian sasaran Renstra.' },
-    { key: 'financial_performance', title: '3. Financial Performance', subtitle: 'Analisis realisasi dan efisiensi anggaran.' },
-    { key: 'program_performance', title: '4. Program Performance', subtitle: 'Capaian output dan outcome.' },
-    { key: 'challenges_findings', title: '5. Challenges & Findings', subtitle: 'Kendala, deviasi dan temuan.' },
-    { key: 'strategic_recommendations', title: '6. Strategic Recommendations', subtitle: 'Rekomendasi tindak lanjut.' },
-    { key: 'next_year_planning', title: '7. Next Year Planning', subtitle: 'Masukan untuk rencana tahun berikutnya.' },
-];
 
 async function fetchEvaluasi(year, notify = false) {
     loading.value = true;
@@ -70,7 +78,7 @@ async function fetchEvaluasi(year, notify = false) {
             years.value = data.available_years;
         }
         if (notify) {
-            toast.info(`Tahun ${year} dipilih`, `Menampilkan evaluasi & laporan tahun ${year}.`);
+            toast.info(`Tahun ${year} dipilih`, `Menampilkan evaluasi kinerja organisasi TA ${year}.`);
         }
     } catch (error) {
         toast.error('Gagal memuat evaluasi & laporan', error.response?.data?.message || 'Terjadi kesalahan saat mengambil data.');
@@ -79,9 +87,9 @@ async function fetchEvaluasi(year, notify = false) {
     }
 }
 
-function printAnnualReport() {
+function downloadAnnualPdf() {
     window.open(`/api/admin/evaluasi-laporan/pdf?tahun=${selectedYear.value}`, '_blank');
-    toast.success('Mengunduh Annual Report PDF', `Laporan tahun ${selectedYear.value} beserta grafik statistik sedang diunduh.`);
+    toast.success('Mengunduh Laporan Resmi PDF', `Laporan Kinerja Tahunan TA ${selectedYear.value} beserta grafik statistik sedang diunduh.`);
 }
 
 onMounted(() => fetchEvaluasi(selectedYear.value, false));
@@ -90,22 +98,23 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
 <template>
     <AdminLayout>
         <div class="space-y-6">
-            <!-- Header + Year Selector -->
-            <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <!-- Executive IOPMS Header -->
+            <div class="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-purple-950 text-white p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-purple-700">
-                        Organizational Performance Review · {{ evaluasi?.annual_review?.status || 'Validated Data' }}
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-purple-200">
+                        IOPMS · Satu Organisasi, Satu Sistem Data, Satu Dashboard Kinerja
                     </p>
-                    <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">
-                        Annual Performance Report ({{ selectedYear }})
+                    <h1 class="text-xl sm:text-2xl font-bold mt-1">
+                        Evaluasi &amp; Laporan Kinerja Organisasi ({{ selectedYear }})
                     </h1>
-                    <p class="text-sm text-slate-600 mt-1">
-                        {{ evaluasi?.description || 'Menyajikan hasil analisis tervalidasi dan laporan tahunan resmi organisasi.' }}
+                    <p class="text-xs sm:text-sm text-slate-300 mt-1">
+                        Status: <strong class="text-white">{{ evaluasi?.annual_review?.status || 'Memuat...' }}</strong>
+                        <span v-if="evaluasi?.annual_review?.approved_by"> · Disetujui oleh {{ evaluasi.annual_review.approved_by }}</span>
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                    <div class="flex items-center gap-1 bg-white border border-slate-200/80 rounded-xl p-1 shadow-2xs">
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <div class="flex items-center gap-1 bg-white/10 border border-white/15 rounded-xl p-1">
                         <button
                             v-for="year in years"
                             :key="year"
@@ -114,9 +123,7 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
                             :disabled="loading && selectedYear === year"
                             :class="[
                                 'rounded-lg px-2.5 py-1.5 text-xs font-semibold transition tabular-nums',
-                                selectedYear === year
-                                    ? 'bg-slate-900 text-white shadow-2xs'
-                                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                                selectedYear === year ? 'bg-purple-700 text-white' : 'text-slate-200 hover:text-white',
                             ]"
                         >
                             {{ year }}
@@ -125,175 +132,210 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
 
                     <button
                         type="button"
-                        @click="printAnnualReport"
-                        class="rounded-xl bg-purple-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-purple-800 transition"
+                        @click="downloadAnnualPdf"
+                        class="rounded-xl bg-white text-slate-900 px-3.5 py-2 text-xs font-semibold hover:bg-slate-100 transition"
                     >
-                        Download Annual Report PDF
+                        Download Laporan PDF
                     </button>
                 </div>
             </div>
 
-            <!-- 4 KPI Organizational Performance Review -->
-            <div v-if="evaluasi?.annual_review" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- 4 Core IOPMS KPI Cards -->
+            <div v-if="evaluasi?.annual_review" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
-                    <p class="text-xs font-medium text-slate-500">Bidang Dievaluasi</p>
-                    <p class="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
-                        {{ evaluasi.annual_review.bidang_dievaluasi }}
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Capaian KPI Organisasi</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-purple-700 mt-1.5 tabular-nums">
+                        {{ evaluasi.annual_review.kpi_achievement }}%
                     </p>
+                    <p class="text-xs text-slate-500 mt-1">Target: 100% (40% Fisik · 40% Keu · 20% Dampak)</p>
                 </div>
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
-                    <p class="text-xs font-medium text-slate-500">Program Dievaluasi</p>
-                    <p class="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
-                        {{ evaluasi.annual_review.program_dievaluasi }}
-                    </p>
-                </div>
-                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
-                    <p class="text-xs font-medium text-slate-500">Rata-rata Ketercapaian Fisik</p>
-                    <p class="text-2xl font-bold text-purple-700 mt-1.5 tabular-nums">
-                        {{ evaluasi.annual_review.rata_rata_ketercapaian }}%
-                    </p>
-                </div>
-                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
-                    <p class="text-xs font-medium text-slate-500">Penyerapan Anggaran</p>
-                    <p class="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Serapan Anggaran</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1.5 tabular-nums">
                         {{ evaluasi.annual_review.penyerapan_anggaran }}%
                     </p>
+                    <p class="text-xs text-slate-500 mt-1 tabular-nums">
+                        {{ formatRupiah(evaluasi.annual_review.anggaran_serapan) }} dari {{ formatRupiah(evaluasi.annual_review.anggaran_pagu) }}
+                    </p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Penyelesaian Program</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1.5 tabular-nums">
+                        {{ evaluasi.annual_review.rata_rata_ketercapaian }}%
+                    </p>
+                    <p class="text-xs text-slate-500 mt-1 tabular-nums">
+                        {{ evaluasi.annual_review.kegiatan_selesai }}/{{ evaluasi.annual_review.total_kegiatan }} kegiatan · {{ evaluasi.annual_review.program_dievaluasi }} program
+                    </p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Capaian Dampak</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-purple-700 mt-1.5 tabular-nums">
+                        {{ evaluasi.annual_review.peserta_persen }}%
+                    </p>
+                    <p class="text-xs text-slate-500 mt-1 tabular-nums">
+                        {{ formatNumber(evaluasi.annual_review.capaian_peserta) }} peserta · {{ evaluasi.annual_review.kwarcab_terisi }}/27 Kwarcab
+                    </p>
                 </div>
             </div>
 
-            <!-- Grafik Perbandingan Lintas Tahun & Ringkasan Kinerja -->
-            <div v-if="evaluasi?.annual_review" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <!-- Grafik Perbandingan Antar Tahun (2025-2030) -->
-                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
-                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                        <div>
-                            <h2 class="text-sm font-bold text-slate-900">
-                                Perbandingan Pagu vs Realisasi Antar Tahun (2025–2030)
-                            </h2>
-                            <p class="text-xs text-slate-500 mt-0.5">
-                                Tren alokasi anggaran NPHD dan realisasi serapan sepanjang masa bakti.
-                            </p>
-                        </div>
-                        <div class="flex items-center gap-3 text-xs text-slate-600 shrink-0">
-                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-slate-900" /> Pagu</span>
-                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-purple-700" /> Realisasi</span>
-                        </div>
-                    </div>
+            <!-- 6 Submodul Navigation -->
+            <div class="bg-white rounded-xl border border-slate-200/80 p-1.5 shadow-2xs flex flex-nowrap sm:flex-wrap overflow-x-auto gap-1">
+                <button
+                    v-for="sub in submodules"
+                    :key="sub.key"
+                    type="button"
+                    @click="activeSubmodule = sub.key"
+                    :class="[
+                        'rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0',
+                        activeSubmodule === sub.key ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100',
+                    ]"
+                >
+                    {{ sub.label }}
+                </button>
+            </div>
 
-                    <div class="space-y-3">
-                        <div
-                            v-for="row in evaluasi.annual_review.trend_by_year || []"
-                            :key="row.tahun"
-                            class="rounded-xl p-2.5 transition"
-                            :class="row.tahun === selectedYear ? 'bg-purple-50/70 border border-purple-200' : 'bg-slate-50/50 border border-slate-100'"
-                        >
-                            <div class="flex items-center justify-between text-xs mb-1.5">
-                                <span class="font-bold" :class="row.tahun === selectedYear ? 'text-purple-800' : 'text-slate-800'">
-                                    TA {{ row.tahun }}
-                                    <span class="font-normal text-slate-500 ml-1">({{ row.programs }} prog · {{ row.kegiatans }} keg)</span>
-                                </span>
-                                <span class="font-semibold text-slate-700 tabular-nums">
-                                    {{ formatRupiah(row.pagu) }} · Serap {{ row.serapan_persen }}%
-                                </span>
-                            </div>
-                            <div class="space-y-1">
-                                <div class="h-2 rounded-full bg-slate-200/70 overflow-hidden">
-                                    <div
-                                        class="h-full rounded-full bg-slate-900 transition-all"
-                                        :style="{ width: `${row.pagu > 0 ? Math.max(4, Math.round((row.pagu / maxTrendPagu) * 100)) : 0}%` }"
-                                    />
-                                </div>
-                                <div class="h-2 rounded-full bg-slate-200/70 overflow-hidden">
-                                    <div
-                                        class="h-full rounded-full bg-purple-700 transition-all"
-                                        :style="{ width: `${row.serapan > 0 ? Math.max(4, Math.round((row.serapan / maxTrendPagu) * 100)) : 0}%` }"
-                                    />
-                                </div>
-                            </div>
+            <!-- SUBMODUL 1: EVALUASI KINERJA & KPI -->
+            <template v-if="activeSubmodule === 'kpi' && evaluasi?.annual_review">
+                <!-- 5 Pertanyaan Kunci Pimpinan -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">5 Pertanyaan Kunci Eksekutif Pimpinan</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Ringkasan cepat untuk menjawab rencana, capaian, anggaran, dampak, dan perbaikan berikutnya.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+                        <div class="rounded-xl bg-slate-50 border border-slate-100 p-3.5 space-y-1">
+                            <p class="text-[10px] font-bold uppercase text-purple-700">1. Apa yang Direncanakan?</p>
+                            <p class="font-semibold text-slate-900">{{ evaluasi.annual_review.five_questions.planned }}</p>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 border border-slate-100 p-3.5 space-y-1">
+                            <p class="text-[10px] font-bold uppercase text-purple-700">2. Apa yang Dicapai?</p>
+                            <p class="font-semibold text-slate-900">{{ evaluasi.annual_review.five_questions.achieved }}</p>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 border border-slate-100 p-3.5 space-y-1">
+                            <p class="text-[10px] font-bold uppercase text-purple-700">3. Berapa Anggaran Terpakai?</p>
+                            <p class="font-semibold text-slate-900">{{ evaluasi.annual_review.five_questions.spent }}</p>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 border border-slate-100 p-3.5 space-y-1">
+                            <p class="text-[10px] font-bold uppercase text-purple-700">4. Dampak yang Dihasilkan?</p>
+                            <p class="font-semibold text-slate-900">{{ evaluasi.annual_review.five_questions.impact }}</p>
+                        </div>
+                        <div class="rounded-xl bg-purple-50/60 border border-purple-200 p-3.5 space-y-1">
+                            <p class="text-[10px] font-bold uppercase text-purple-800">5. Apa Perlu Ditingkatkan?</p>
+                            <p class="text-slate-800 line-clamp-3">{{ evaluasi.annual_review.five_questions.improve_next }}</p>
                         </div>
                     </div>
                 </div>
 
-                <!-- Ringkasan Perbandingan & Penjelasan Analitis -->
-                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs flex flex-col justify-between gap-4">
-                    <div class="space-y-4">
-                        <div>
-                            <h2 class="text-sm font-bold text-slate-900">
-                                Analisis Perbandingan Kinerja ({{ selectedYear }})
-                            </h2>
-                            <p class="text-xs text-slate-500 mt-0.5">
-                                Pemisahan indikator serapan keuangan, output fisik, dan partisipasi peserta.
-                            </p>
+                <!-- Grafik Perbandingan Antar Tahun & Ringkasan KPI -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                            <div>
+                                <h2 class="text-sm font-bold text-slate-900">Perbandingan Pagu vs Realisasi Antar Tahun (2025–2030)</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Tren alokasi pagu NPHD dan realisasi serapan sepanjang masa bakti.</p>
+                            </div>
+                            <div class="flex items-center gap-3 text-xs text-slate-600 shrink-0">
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-slate-900" /> Pagu</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-purple-700" /> Realisasi</span>
+                            </div>
                         </div>
-
-                        <div class="space-y-3 text-xs">
-                            <div>
-                                <div class="flex justify-between font-semibold mb-1">
-                                    <span class="text-purple-700">Serapan Anggaran (Keuangan)</span>
-                                    <span class="tabular-nums text-purple-700">{{ evaluasi.annual_review.penyerapan_anggaran }}%</span>
-                                </div>
-                                <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
-                                    <div class="h-full rounded-full bg-purple-700" :style="{ width: `${evaluasi.annual_review.penyerapan_anggaran}%` }" />
-                                </div>
-                            </div>
-
-                            <div>
-                                <div class="flex justify-between font-semibold mb-1">
-                                    <span class="text-slate-800">Progres Pelaksanaan (Fisik)</span>
-                                    <span class="tabular-nums text-slate-900">{{ evaluasi.annual_review.rata_rata_ketercapaian }}%</span>
-                                </div>
-                                <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
-                                    <div class="h-full rounded-full bg-slate-900" :style="{ width: `${evaluasi.annual_review.rata_rata_ketercapaian}%` }" />
-                                </div>
-                            </div>
-
-                            <div>
-                                <div class="flex justify-between font-semibold mb-1">
-                                    <span class="text-slate-700">Capaian Peserta</span>
-                                    <span class="tabular-nums text-slate-900">
-                                        {{ evaluasi.annual_review.peserta_persen }}% ({{ formatNumber(evaluasi.annual_review.capaian_peserta) }}/{{ formatNumber(evaluasi.annual_review.target_peserta) }})
+                        <div class="space-y-2.5">
+                            <div
+                                v-for="row in evaluasi.annual_review.trend_by_year || []"
+                                :key="row.tahun"
+                                class="rounded-xl p-2.5"
+                                :class="row.tahun === selectedYear ? 'bg-purple-50/70 border border-purple-200' : 'bg-slate-50/50 border border-slate-100'"
+                            >
+                                <div class="flex items-center justify-between text-xs mb-1.5">
+                                    <span class="font-bold" :class="row.tahun === selectedYear ? 'text-purple-800' : 'text-slate-800'">
+                                        TA {{ row.tahun }} <span class="font-normal text-slate-500">({{ row.programs }} prog · {{ row.kegiatans }} keg)</span>
                                     </span>
+                                    <span class="font-semibold text-slate-700 tabular-nums">{{ formatRupiah(row.pagu) }} · Serap {{ row.serapan_persen }}%</span>
                                 </div>
-                                <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
-                                    <div class="h-full rounded-full bg-emerald-600" :style="{ width: `${evaluasi.annual_review.peserta_persen}%` }" />
+                                <div class="space-y-1">
+                                    <div class="h-2 rounded-full bg-slate-200/70 overflow-hidden">
+                                        <div class="h-full rounded-full bg-slate-900" :style="{ width: `${row.pagu > 0 ? Math.max(4, Math.round((row.pagu / maxTrendPagu) * 100)) : 0}%` }" />
+                                    </div>
+                                    <div class="h-2 rounded-full bg-slate-200/70 overflow-hidden">
+                                        <div class="h-full rounded-full bg-purple-700" :style="{ width: `${row.serapan > 0 ? Math.max(4, Math.round((row.serapan / maxTrendPagu) * 100)) : 0}%` }" />
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-1.5">
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-purple-700">
-                            Penjelasan Statistik &amp; Deviasi
-                        </p>
-                        <p class="text-xs text-slate-700 leading-relaxed">
-                            {{ comparisonInsight }}
-                        </p>
+                    <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs flex flex-col justify-between gap-4">
+                        <div class="space-y-4">
+                            <div>
+                                <h2 class="text-sm font-bold text-slate-900">Ikhtisar Kinerja KPI ({{ selectedYear }})</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Perbandingan 4 dimensi utama performa organisasi.</p>
+                            </div>
+                            <div class="space-y-3 text-xs">
+                                <div>
+                                    <div class="flex justify-between font-semibold mb-1">
+                                        <span class="text-slate-800">Penyelesaian Program (Fisik)</span>
+                                        <span class="tabular-nums">{{ evaluasi.annual_review.rata_rata_ketercapaian }}%</span>
+                                    </div>
+                                    <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                                        <div class="h-full rounded-full bg-slate-900" :style="{ width: `${evaluasi.annual_review.rata_rata_ketercapaian}%` }" />
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between font-semibold mb-1">
+                                        <span class="text-purple-700">Serapan Anggaran (Keuangan)</span>
+                                        <span class="tabular-nums text-purple-700">{{ evaluasi.annual_review.penyerapan_anggaran }}%</span>
+                                    </div>
+                                    <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                                        <div class="h-full rounded-full bg-purple-700" :style="{ width: `${evaluasi.annual_review.penyerapan_anggaran}%` }" />
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between font-semibold mb-1">
+                                        <span class="text-slate-700">Capaian KPI Komposit</span>
+                                        <span class="tabular-nums">{{ evaluasi.annual_review.kpi_achievement }}%</span>
+                                    </div>
+                                    <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                                        <div class="h-full rounded-full bg-purple-500" :style="{ width: `${evaluasi.annual_review.kpi_achievement}%` }" />
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between font-semibold mb-1">
+                                        <span class="text-slate-700">Capaian Dampak (Peserta)</span>
+                                        <span class="tabular-nums">{{ evaluasi.annual_review.peserta_persen }}%</span>
+                                    </div>
+                                    <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                                        <div class="h-full rounded-full bg-emerald-600" :style="{ width: `${evaluasi.annual_review.peserta_persen}%` }" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-1.5">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-purple-700">Evaluasi Berbasis AI &amp; Penjelasan Statistik</p>
+                            <p class="text-xs text-slate-700 leading-relaxed">{{ comparisonInsight }}</p>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </template>
 
-            <!-- Grafik Statistik Keuangan vs Fisik per Bidang -->
-            <div v-if="evaluasi?.annual_review?.bidang_chart?.length" class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
+            <!-- SUBMODUL 2: EVALUASI KEUANGAN -->
+            <div v-else-if="activeSubmodule === 'keuangan' && evaluasi?.annual_review" class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <div>
-                        <h2 class="text-sm font-bold text-slate-900">
-                            Grafik Statistik: Serapan Keuangan vs Progres Fisik per Bidang ({{ selectedYear }})
-                        </h2>
-                        <p class="text-xs text-slate-500 mt-0.5">
-                            Perbandingan persentase serapan anggaran (ungu) dan capaian fisik pelaksanaan (hitam/slate).
-                        </p>
+                        <h2 class="text-sm font-bold text-slate-900">Evaluasi Keuangan: Pagu vs Serapan &amp; Progres Fisik per Bidang ({{ selectedYear }})</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Perbandingan persentase serapan anggaran (ungu) dan capaian fisik pelaksanaan (hitam/slate).</p>
                     </div>
                     <div class="flex items-center gap-4 text-xs text-slate-600">
                         <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-purple-700" /> Serapan (%)</span>
-                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-slate-900" /> Progres Fisik (%)</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-slate-900" /> Fisik (%)</span>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                    <div v-for="b in evaluasi.annual_review.bidang_chart" :key="b.kode" class="rounded-xl border border-slate-100 bg-slate-50/50 p-3 space-y-2">
+                    <div v-for="b in evaluasi.annual_review.bidang_chart || []" :key="b.kode" class="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5 space-y-2">
                         <div class="flex items-center justify-between gap-2 text-xs">
                             <span class="font-bold text-slate-900 truncate">{{ b.kode }} · {{ b.nama }}</span>
-                            <span class="text-[11px] text-slate-500 shrink-0 tabular-nums">{{ b.kegiatan_count }} keg</span>
+                            <span class="text-[11px] font-semibold text-slate-600 shrink-0 tabular-nums">{{ formatRupiah(b.pagu) }}</span>
                         </div>
                         <div class="space-y-1.5">
                             <div class="flex items-center gap-2 text-[11px]">
@@ -315,17 +357,94 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
                 </div>
             </div>
 
-            <!-- 7 Komponen Laporan Tahunan Tervalidasi (dari Super Admin Data Intelligence) -->
-            <div v-if="evaluasi?.annual_review?.is_approved && evaluasi.annual_review.components" class="space-y-4">
-                <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
-                    <span>
-                        <strong>Laporan Resmi Tervalidasi:</strong>
-                        Disetujui oleh {{ evaluasi.annual_review.approved_by || 'Super Admin' }} pada {{ evaluasi.annual_review.approved_at || '-' }}.
-                    </span>
-                    <span class="rounded-full bg-emerald-700 text-white px-2.5 py-0.5 text-[10px] font-bold uppercase">Approved</span>
+            <!-- SUBMODUL 3: EVALUASI PROGRAM -->
+            <div v-else-if="activeSubmodule === 'program'" class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h2 class="text-sm font-semibold text-slate-900">Evaluasi Efektivitas &amp; Progres Program ({{ selectedYear }})</h2>
+                    <span v-if="loading" class="text-xs text-slate-400">Memuat data...</span>
                 </div>
+                <div v-if="evaluasi?.reports?.length" class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-100 bg-slate-50/60 text-xs font-medium uppercase tracking-wider text-slate-500">
+                                <th class="py-3 px-6">Kode</th>
+                                <th class="py-3 px-4">Program Kerja</th>
+                                <th class="py-3 px-4">Bidang</th>
+                                <th class="py-3 px-4 text-right">Pagu NPHD</th>
+                                <th class="py-3 px-4 text-center">Progres Fisik</th>
+                                <th class="py-3 px-6 text-right">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-sm">
+                            <tr v-for="report in evaluasi.reports" :key="report.kode" class="hover:bg-slate-50/70 transition">
+                                <td class="py-3.5 px-6 font-mono text-xs text-slate-500 whitespace-nowrap">{{ report.kode }}</td>
+                                <td class="py-3.5 px-4 font-medium text-slate-900">{{ report.judul }}</td>
+                                <td class="py-3.5 px-4 text-slate-600">{{ report.bidang }}</td>
+                                <td class="py-3.5 px-4 text-right font-semibold text-slate-700 tabular-nums whitespace-nowrap">{{ formatRupiah(report.pagu) }}</td>
+                                <td class="py-3.5 px-4 text-center font-semibold text-purple-700 tabular-nums">{{ report.progres }}%</td>
+                                <td class="py-3.5 px-6 text-right whitespace-nowrap">
+                                    <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium" :class="statusClasses[report.status]">
+                                        {{ report.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div v-else class="p-6 text-sm text-slate-500">Belum ada data program untuk tahun {{ selectedYear }}.</div>
+            </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- SUBMODUL 4: HASIL & DAMPAK -->
+            <div v-else-if="activeSubmodule === 'dampak' && evaluasi?.annual_review" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-2">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-purple-700">Partisipasi Peserta</p>
+                    <p class="text-2xl font-bold text-slate-900 tabular-nums">{{ formatNumber(evaluasi.annual_review.capaian_peserta) }} / {{ formatNumber(evaluasi.annual_review.target_peserta) }}</p>
+                    <p class="text-xs text-slate-500">Capaian keterlibatan peserta pada program kerja TA {{ selectedYear }} ({{ evaluasi.annual_review.peserta_persen }}%).</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-2">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-purple-700">Jangkauan 27 Kwarcab</p>
+                    <p class="text-2xl font-bold text-slate-900 tabular-nums">{{ evaluasi.annual_review.kwarcab_terisi }} / 27 Kwarcab</p>
+                    <p class="text-xs text-slate-500">Kwartir Cabang Kabupaten/Kota se-Jawa Barat yang telah menyampaikan laporan/rencana.</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-2">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-purple-700">Penyelesaian Koordinasi</p>
+                    <p class="text-2xl font-bold text-slate-900 tabular-nums">{{ evaluasi.annual_review.koordinasi_selesai }} / {{ evaluasi.annual_review.koordinasi_total }}</p>
+                    <p class="text-xs text-slate-500">Isu kendala pelaksanaan yang telah diselesaikan melalui modul Koordinasi.</p>
+                </div>
+            </div>
+
+            <!-- SUBMODUL 5: TINJAUAN MANAJEMEN -->
+            <div v-else-if="activeSubmodule === 'manajemen' && evaluasi?.annual_review" class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Alur Persetujuan &amp; Tinjauan Manajemen</h2>
+                        <p class="text-xs text-slate-500">Prinsip Tata Kelola: AI membantu analisis, keputusan final melalui review &amp; persetujuan pimpinan/Super Admin.</p>
+                    </div>
+                    <span class="rounded-full bg-purple-50 border border-purple-200 px-3 py-1 text-xs font-bold uppercase text-purple-800">
+                        {{ evaluasi.annual_review.workflow_status }}
+                    </span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                    <div class="rounded-xl border border-slate-200 p-4 space-y-1">
+                        <p class="text-slate-400 font-semibold uppercase">Tahap 1 · Review Pengelola</p>
+                        <p class="font-bold text-slate-900">{{ evaluasi.annual_review.reviewed_by || 'Menunggu review' }}</p>
+                        <p class="text-slate-500">{{ evaluasi.annual_review.reviewed_at || '-' }}</p>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 p-4 space-y-1">
+                        <p class="text-slate-400 font-semibold uppercase">Tahap 2 · Persetujuan Pimpinan</p>
+                        <p class="font-bold text-slate-900">{{ evaluasi.annual_review.approved_by || 'Menunggu persetujuan' }}</p>
+                        <p class="text-slate-500">{{ evaluasi.annual_review.approved_at || '-' }}</p>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 p-4 space-y-1">
+                        <p class="text-slate-400 font-semibold uppercase">Catatan Validasi</p>
+                        <p class="text-slate-700">{{ evaluasi.annual_review.catatan_validasi || 'Belum ada catatan validasi.' }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUBMODUL 6: LAPORAN, REKOMENDASI & JEJAK AUDIT -->
+            <div v-else-if="activeSubmodule === 'laporan'" class="space-y-5">
+                <div v-if="evaluasi?.annual_review?.is_approved && evaluasi.annual_review.components" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div
                         v-for="comp in reportComponentLabels"
                         :key="comp.key"
@@ -341,54 +460,39 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
                         </p>
                     </div>
                 </div>
-            </div>
-
-            <div v-else class="rounded-2xl border border-amber-200 bg-amber-50/60 p-5 text-xs sm:text-sm text-amber-900">
-                <strong>Menunggu Persetujuan Laporan Tahunan ({{ selectedYear }}):</strong>
-                Hasil analisis AI/LLM diolah oleh Operator atau Super Admin pada menu <strong>Data Intelligence Center</strong>, lalu dipublikasikan ke sini setelah ditinjau &amp; disetujui.
-            </div>
-
-            <!-- Tabel Status Program -->
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                    <h2 class="text-sm font-semibold text-slate-900">
-                        Rekapitulasi Status Program ({{ selectedYear }})
-                    </h2>
-                    <span v-if="loading" class="text-xs text-slate-400">Memuat data...</span>
+                <div v-else class="rounded-2xl border border-amber-200 bg-amber-50/60 p-5 text-xs sm:text-sm text-amber-900">
+                    <strong>Menunggu Persetujuan Laporan Tahunan ({{ selectedYear }}):</strong>
+                    Laporan resmi akan tampil di sini setelah di-generate, direview, dan disetujui (<em>Approved</em>) melalui Data Intelligence Center.
                 </div>
 
-                <div v-if="evaluasi?.reports?.length" class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="border-b border-slate-100 bg-slate-50/60 text-xs font-medium uppercase tracking-wider text-slate-500">
-                                <th class="py-3 px-6">Kode</th>
-                                <th class="py-3 px-4">Program Kerja</th>
-                                <th class="py-3 px-4">Bidang</th>
-                                <th class="py-3 px-4 text-center">Progres Fisik</th>
-                                <th class="py-3 px-6 text-right">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 text-sm">
-                            <tr v-for="report in evaluasi.reports" :key="report.kode" class="hover:bg-slate-50/70 transition">
-                                <td class="py-3.5 px-6 font-mono text-xs text-slate-500 whitespace-nowrap">{{ report.kode }}</td>
-                                <td class="py-3.5 px-4 font-medium text-slate-900">{{ report.judul }}</td>
-                                <td class="py-3.5 px-4 text-slate-600">{{ report.bidang }}</td>
-                                <td class="py-3.5 px-4 text-center font-semibold text-purple-700 tabular-nums">{{ report.progres }}%</td>
-                                <td class="py-3.5 px-6 text-right whitespace-nowrap">
-                                    <span
-                                        class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium"
-                                        :class="statusClasses[report.status] || 'bg-slate-50 text-slate-700 border-slate-200'"
-                                    >
-                                        {{ report.status }}
-                                    </span>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div v-else-if="!loading" class="p-6">
-                    <p class="text-sm text-slate-500">Belum ada data program untuk tahun {{ selectedYear }}.</p>
+                <!-- Audit Trail Table -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100">
+                        <h3 class="text-sm font-bold text-slate-900">Jejak Audit (Audit Trail) Evaluasi &amp; Persetujuan</h3>
+                    </div>
+                    <div v-if="evaluasi?.audit_trail?.length" class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-100 bg-slate-50/70 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                                    <th class="py-2.5 px-6">Laporan</th>
+                                    <th class="py-2.5 px-4">Dibuat Oleh</th>
+                                    <th class="py-2.5 px-4">Direview Oleh</th>
+                                    <th class="py-2.5 px-4">Disetujui Oleh</th>
+                                    <th class="py-2.5 px-6 text-right">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr v-for="a in evaluasi.audit_trail" :key="a.id">
+                                    <td class="py-3 px-6 font-semibold text-slate-900">{{ a.judul }} <span class="text-slate-400 font-normal">({{ a.ai_provider }})</span></td>
+                                    <td class="py-3 px-4 text-slate-600">{{ a.creator }} · {{ a.created_at }}</td>
+                                    <td class="py-3 px-4 text-slate-600">{{ a.reviewer || '-' }} <span v-if="a.reviewed_at">· {{ a.reviewed_at }}</span></td>
+                                    <td class="py-3 px-4 text-slate-600">{{ a.approver || '-' }} <span v-if="a.approved_at">· {{ a.approved_at }}</span></td>
+                                    <td class="py-3 px-6 text-right font-bold uppercase text-purple-700">{{ a.status }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p v-else class="p-6 text-xs text-slate-500">Belum ada riwayat evaluasi untuk tahun {{ selectedYear }}.</p>
                 </div>
             </div>
         </div>
