@@ -15,7 +15,7 @@ class PythonAnalyticsService
      * @param  list<array<string, mixed>>  $trendByYear
      * @return array<string, mixed>
      */
-    public function analyze(int $year, Collection $programs, array $trendByYear): array
+    public function analyze(int $year, Collection $programs, array $trendByYear, ?int $kwarcabFormId = null): array
     {
         $programPayload = $programs->map(function (RencanaProgram $p): array {
             $kegiatans = $p->kegiatans;
@@ -48,11 +48,29 @@ class PythonAnalyticsService
             ->all();
 
         $kwarcabPayload = KwarcabSubmission::query()
+            ->with('form:id,fields')
             ->where('tahun', $year)
-            ->get(['kwarcab_nama', 'anggaran_cabang', 'realisasi_cabang', 'progres_persen', 'answers'])
+            ->when($kwarcabFormId, fn ($q) => $q->where('kwarcab_form_id', $kwarcabFormId))
+            ->get(['id', 'kwarcab_form_id', 'kwarcab_nama', 'anggaran_cabang', 'realisasi_cabang', 'progres_persen', 'answers'])
             ->map(function (KwarcabSubmission $s): array {
                 $answers = is_array($s->answers) ? $s->answers : [];
+                $fields = is_array($s->form?->fields) ? $s->form->fields : [];
+                $kendalaKeys = collect($fields)
+                    ->filter(fn ($f) => preg_match('/kendala|hambatan|tantangan|masalah|kesulitan|harapan|dukungan|saran/i', (string) ($f['label'] ?? '')))
+                    ->pluck('id')
+                    ->all();
+
+                $kendalaTexts = collect($kendalaKeys)
+                    ->map(fn ($key) => $answers[$key] ?? null)
+                    ->filter(fn ($v) => is_string($v) && trim($v) !== '')
+                    ->implode(' ');
+
+                if (! empty($answers['_catatan_realisasi']) && is_string($answers['_catatan_realisasi'])) {
+                    $kendalaTexts = trim($kendalaTexts . ' ' . $answers['_catatan_realisasi']);
+                }
+
                 $flatTexts = collect($answers)
+                    ->reject(fn ($v, $k) => str_starts_with((string) $k, '_'))
                     ->filter(fn ($v) => is_string($v) || is_numeric($v))
                     ->map(fn ($v) => (string) $v)
                     ->implode(' ');
@@ -62,6 +80,7 @@ class PythonAnalyticsService
                     'anggaran_cabang' => (int) $s->anggaran_cabang,
                     'realisasi_cabang' => (int) $s->realisasi_cabang,
                     'progres_persen' => (int) $s->progres_persen,
+                    'kendala_teks' => $kendalaTexts,
                     'teks' => $flatTexts,
                 ];
             })
@@ -128,6 +147,19 @@ class PythonAnalyticsService
                 'program_serupa' => [],
                 'causal_loops' => [],
                 'penjelasan_mudah' => 'Analisis kemiripan program membutuhkan runtime Python.',
+            ],
+            'kwarcab_analytics' => [
+                'total_kwarcab_melapor' => count($kwarcabPayload),
+                'total_jawaban' => count($kwarcabPayload),
+                'kendala_terbesar' => [],
+                'nlp_sentiment' => [
+                    'score' => 0,
+                    'label' => 'Netral / Stabil',
+                    'top_topics' => [],
+                    'penjelasan_mudah' => 'Menunggu runtime Python untuk analisis sentimen Kwarcab.',
+                ],
+                'klaster_sinergi' => [],
+                'penjelasan_mudah' => 'Menunggu runtime Python untuk analisis isian Kwarcab.',
             ],
         ];
     }

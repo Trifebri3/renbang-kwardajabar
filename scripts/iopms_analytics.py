@@ -48,6 +48,15 @@ DOMAIN_CLUSTERS = {
     "Kemitraan, Aset & Usaha": {"koperasi", "aset", "usaha", "kemitraan", "sponsor", "keuangan", "hibah", "nphd", "audit"},
 }
 
+KENDALA_THEMES = {
+    "Pendanaan & Anggaran Hibah": {"anggaran", "dana", "biaya", "hibah", "pemda", "apbd", "keuangan", "pendanaan", "swadaya", "kas", "pembiayaan"},
+    "SDM Pembina, Pelatih & Pengurus": {"sdm", "pembina", "pelatih", "kader", "andalan", "kompetensi", "kursus", "kmd", "kpd", "pelatihan", "tenaga"},
+    "Sarana, Prasarana & Sekretariat": {"sarana", "prasarana", "sarpras", "sekretariat", "buper", "gedung", "fasilitas", "alat", "perlengkapan", "tempat"},
+    "Koordinasi, Regulasi & Tata Kelola": {"koordinasi", "komunikasi", "jadwal", "tata", "kelola", "akreditasi", "gudep", "kwarran", "disdik", "izin", "sinkronisasi"},
+    "Digitalisasi, Data & Pelaporan": {"data", "digital", "aplikasi", "sistem", "laporan", "administrasi", "pusdatin", "internet", "pendataan", "ayopramuka"},
+    "Partisipasi & Minat Peserta": {"peserta", "minat", "aktif", "keaktifan", "sekolah", "siswa", "muda", "penegak", "penggalang", "siaga"},
+}
+
 
 def tokenize(text: str) -> list[str]:
     if not text:
@@ -410,6 +419,94 @@ def detect_systems_thinking(programs: list[dict], kwarcab_submissions: list[dict
     }
 
 
+def analyze_kwarcab(kwarcab_submissions: list[dict], year: int) -> dict:
+    if not kwarcab_submissions:
+        return {
+            "total_kwarcab_melapor": 0,
+            "kendala_terbesar": [],
+            "nlp_sentiment": analyze_sentiment([]),
+            "klaster_sinergi": [],
+            "penjelasan_mudah": f"Belum ada data isian Kwarcab pada TA {year} untuk dianalisis.",
+        }
+
+    texts = []
+    theme_hits: dict[str, dict] = {
+        theme: {"tema": theme, "jumlah_kwarcab": 0, "kwarcab_list": [], "contoh": ""}
+        for theme in KENDALA_THEMES
+    }
+
+    kwarcab_docs = []
+    kwarcab_names = []
+    for sub in kwarcab_submissions:
+        kname = sub.get("kwarcab_nama") or "Kwarcab"
+        kendala_txt = str(sub.get("kendala_teks") or "").strip()
+        full_txt = str(sub.get("teks") or "").strip()
+        combined = f"{kendala_txt} {full_txt}".strip()
+        texts.append(combined)
+        kwarcab_names.append(kname)
+        kwarcab_docs.append(tokenize(combined))
+
+        focus_text = kendala_txt if kendala_txt else full_txt
+        focus_tokens = set(re.findall(r"[a-zA-Z0-9]{2,}", focus_text.lower()))
+        for theme, keywords in KENDALA_THEMES.items():
+            if focus_tokens & keywords:
+                if kname not in theme_hits[theme]["kwarcab_list"]:
+                    theme_hits[theme]["jumlah_kwarcab"] += 1
+                    theme_hits[theme]["kwarcab_list"].append(kname)
+                    if not theme_hits[theme]["contoh"] and focus_text:
+                        theme_hits[theme]["contoh"] = focus_text[:180]
+
+    total_subs = len(kwarcab_submissions)
+    unique_kwarcab = len(set(kwarcab_names))
+    kendala_ranked = [
+        {
+            "tema": v["tema"],
+            "jumlah_kwarcab": v["jumlah_kwarcab"],
+            "persentase": round((v["jumlah_kwarcab"] / max(1, unique_kwarcab)) * 100, 1),
+            "kwarcab_sampel": v["kwarcab_list"][:6],
+            "contoh": v["contoh"],
+        }
+        for v in theme_hits.values()
+        if v["jumlah_kwarcab"] > 0
+    ]
+    kendala_ranked.sort(key=lambda x: x["jumlah_kwarcab"], reverse=True)
+
+    # Systems thinking: klaster Kwarcab dengan kebutuhan/fokus serupa
+    klaster_sinergi = []
+    for tema_item in kendala_ranked[:3]:
+        if tema_item["jumlah_kwarcab"] >= 2:
+            klaster_sinergi.append({
+                "fokus": tema_item["tema"],
+                "jumlah_kwarcab": tema_item["jumlah_kwarcab"],
+                "kwarcab_terkait": tema_item["kwarcab_sampel"],
+                "rekomendasi_mudah": (
+                    f"Sebanyak {tema_item['jumlah_kwarcab']} Kwarcab ({', '.join(tema_item['kwarcab_sampel'][:3])}"
+                    + (" dll." if len(tema_item['kwarcab_sampel']) > 3 else "")
+                    + f") menghadapi isu serupa di bidang {tema_item['tema']}. "
+                    "Kwarda dapat menyelenggarakan 1 program pendampingan/klinik terpadu lintas Kwarcab agar lebih hemat biaya dan cepat tuntas."
+                ),
+            })
+
+    sentiment = analyze_sentiment(texts)
+    top_kendala = kendala_ranked[0]["tema"] if kendala_ranked else "Belum teridentifikasi"
+
+    penjelasan = (
+        f"Dari {unique_kwarcab} Kwarcab ({total_subs} jawaban) pada TA {year}, "
+        + (f"kendala paling dominan adalah '{top_kendala}' (disebut oleh {kendala_ranked[0]['jumlah_kwarcab']} Kwarcab / {kendala_ranked[0]['persentase']}%). "
+           if kendala_ranked else "belum ditemukan kendala dominan pada isian teks. ")
+        + f"Sentimen umum jawaban Kwarcab berada pada kategori {sentiment['label']} (skor {sentiment['score']:+.1f})."
+    )
+
+    return {
+        "total_kwarcab_melapor": unique_kwarcab,
+        "total_jawaban": total_subs,
+        "kendala_terbesar": kendala_ranked,
+        "nlp_sentiment": sentiment,
+        "klaster_sinergi": klaster_sinergi,
+        "penjelasan_mudah": penjelasan,
+    }
+
+
 def main():
     raw = sys.stdin.read()
     if not raw.strip():
@@ -437,6 +534,7 @@ def main():
         "forecast": linear_regression_forecast(trend_by_year, year),
         "efficiency_anomalies": detect_anomalies_and_efficiency(programs),
         "systems_thinking": detect_systems_thinking(programs, kwarcab_submissions),
+        "kwarcab_analytics": analyze_kwarcab(kwarcab_submissions, year),
     }
 
     print(json.dumps(result, ensure_ascii=False))

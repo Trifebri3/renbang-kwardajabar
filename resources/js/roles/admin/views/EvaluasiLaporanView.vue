@@ -7,6 +7,8 @@ import { useToastStore } from '@/stores/toast';
 const toast = useToastStore();
 const evaluasi = ref(null);
 const selectedYear = ref(2026);
+const activeLayer = ref('kwarda');
+const selectedKwarcabFormId = ref(null);
 const activeSubmodule = ref('kpi');
 const years = ref([2025, 2026, 2027, 2028, 2029, 2030]);
 const loading = ref(true);
@@ -76,9 +78,15 @@ async function fetchEvaluasi(year, notify = false) {
     selectedYear.value = year;
     try {
         const { data } = await api.get('/api/admin/evaluasi-laporan', {
-            params: { tahun: year },
+            params: {
+                tahun: year,
+                ...(selectedKwarcabFormId.value ? { form_id: selectedKwarcabFormId.value } : {}),
+            },
         });
         evaluasi.value = data;
+        if (!selectedKwarcabFormId.value && data.kwarcab_evaluation?.selected_form?.id) {
+            selectedKwarcabFormId.value = data.kwarcab_evaluation.selected_form.id;
+        }
         pdfTimestamp.value = Date.now();
         if (Array.isArray(data.available_years)) {
             years.value = data.available_years;
@@ -127,6 +135,25 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                     <div class="flex items-center gap-1 bg-white/10 border border-white/15 rounded-xl p-1">
                         <button
+                            type="button"
+                            @click="activeLayer = 'kwarda'"
+                            :class="activeLayer === 'kwarda' ? 'bg-white text-slate-900' : 'text-slate-200 hover:text-white'"
+                            class="rounded-lg px-3 py-1.5 text-xs font-bold transition"
+                        >
+                            LAYER KWARDA
+                        </button>
+                        <button
+                            type="button"
+                            @click="activeLayer = 'kwarcab'"
+                            :class="activeLayer === 'kwarcab' ? 'bg-purple-700 text-white' : 'text-slate-200 hover:text-white'"
+                            class="rounded-lg px-3 py-1.5 text-xs font-bold transition"
+                        >
+                            LAYER KWARCAB
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-1 bg-white/10 border border-white/15 rounded-xl p-1">
+                        <button
                             v-for="year in years"
                             :key="year"
                             type="button"
@@ -159,6 +186,8 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
                 </div>
             </div>
 
+            <!-- LAYER KWARDA -->
+            <template v-if="activeLayer === 'kwarda'">
             <!-- 4 Core IOPMS KPI Cards -->
             <div v-if="evaluasi?.annual_review" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
@@ -709,6 +738,160 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
                     </div>
                 </div>
             </div>
+            </template>
+
+            <!-- LAYER KWARCAB: ANALISIS DATA ISIAN 27 KWARCAB -->
+            <template v-else-if="evaluasi?.kwarcab_evaluation">
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-purple-700">Layer Kwarcab · Analisis Data Sains &amp; NLP</p>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900">
+                            {{ evaluasi.kwarcab_evaluation.selected_form?.judul || `Evaluasi Kwartir Cabang TA ${selectedYear}` }}
+                        </h2>
+                    </div>
+                    <select
+                        v-if="evaluasi.kwarcab_evaluation.forms?.length"
+                        v-model="selectedKwarcabFormId"
+                        @change="fetchEvaluasi(selectedYear, false)"
+                        class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-purple-700 focus:outline-none"
+                    >
+                        <option v-for="f in evaluasi.kwarcab_evaluation.forms" :key="f.id" :value="f.id">
+                            {{ f.judul }} ({{ f.submissions_count }} jawaban)
+                        </option>
+                    </select>
+                </div>
+
+                <!-- 4 KPI Cards Kwarcab -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Kwarcab Melapor</p>
+                        <p class="text-2xl font-bold text-purple-700 mt-1.5 tabular-nums">
+                            {{ evaluasi.kwarcab_evaluation.summary.kwarcab_terisi }} / {{ evaluasi.kwarcab_evaluation.summary.total_kwarcab }}
+                        </p>
+                        <p class="text-xs text-slate-500 mt-1">{{ evaluasi.kwarcab_evaluation.summary.total_submissions }} total isian masuk</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Kegiatan Kwarcab</p>
+                        <p class="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
+                            {{ formatNumber(evaluasi.kwarcab_evaluation.summary.total_kegiatan) }}
+                        </p>
+                        <p class="text-xs text-slate-500 mt-1">Rencana kegiatan seluruh cabang</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Rencana Anggaran Cabang</p>
+                        <p class="text-xl font-bold text-slate-900 mt-1.5 tabular-nums">
+                            {{ formatRupiah(evaluasi.kwarcab_evaluation.summary.total_anggaran) }}
+                        </p>
+                        <p class="text-xs text-slate-500 mt-1">Akumulasi anggaran dari formulir</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Realisasi Terlapor</p>
+                        <p class="text-xl font-bold text-emerald-700 mt-1.5 tabular-nums">
+                            {{ formatRupiah(evaluasi.kwarcab_evaluation.summary.total_realisasi) }}
+                        </p>
+                        <p class="text-xs text-slate-500 mt-1">{{ evaluasi.kwarcab_evaluation.summary.realisasi_persen }}% terserap</p>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Analitik Bahasa Sederhana & Sentimen Kwarcab -->
+                <div v-if="evaluasi.kwarcab_evaluation.analytics" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-purple-700">Ekstraksi Teks &amp; NLP · Python Data Science</p>
+                            <h3 class="text-base font-bold text-slate-900 mt-0.5">Kendala Terbesar yang Dihadapi Kwarcab</h3>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-700 bg-purple-50/60 border border-purple-100 rounded-xl p-3.5 leading-relaxed">
+                            <strong class="text-purple-800">Kesimpulan Mudah:</strong> {{ evaluasi.kwarcab_evaluation.analytics.penjelasan_mudah }}
+                        </p>
+
+                        <div v-if="evaluasi.kwarcab_evaluation.analytics.kendala_terbesar?.length" class="space-y-3">
+                            <div v-for="k in evaluasi.kwarcab_evaluation.analytics.kendala_terbesar" :key="k.tema" class="space-y-1.5 border-b border-slate-100 pb-3 last:border-0 last:pb-0">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="font-bold text-slate-900">{{ k.tema }}</span>
+                                    <span class="font-semibold text-purple-700 tabular-nums">{{ k.jumlah_kwarcab }} Kwarcab ({{ k.persentase }}%)</span>
+                                </div>
+                                <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                                    <div class="h-full rounded-full bg-purple-700" :style="{ width: `${Math.min(100, k.persentase)}%` }" />
+                                </div>
+                                <p v-if="k.kwarcab_sampel?.length" class="text-[11px] text-slate-500">
+                                    Kwarcab terkait: {{ k.kwarcab_sampel.join(', ') }}
+                                </p>
+                                <p v-if="k.contoh" class="text-[11px] text-slate-600 italic">"{{ k.contoh }}"</p>
+                            </div>
+                        </div>
+                        <p v-else class="text-xs text-slate-500">Belum ada pola kendala yang terdeteksi pada jawaban teks Kwarcab.</p>
+                    </div>
+
+                    <div class="lg:col-span-5 space-y-5">
+                        <!-- Sentimen & Topik -->
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-purple-700">Sentimen &amp; Topik Jawaban</span>
+                                <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-800">
+                                    {{ evaluasi.kwarcab_evaluation.analytics.nlp_sentiment?.label }} ({{ evaluasi.kwarcab_evaluation.analytics.nlp_sentiment?.score }})
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-700 leading-relaxed">
+                                {{ evaluasi.kwarcab_evaluation.analytics.nlp_sentiment?.penjelasan_mudah }}
+                            </p>
+                            <div v-if="evaluasi.kwarcab_evaluation.analytics.nlp_sentiment?.top_topics?.length" class="flex flex-wrap gap-1.5">
+                                <span
+                                    v-for="t in evaluasi.kwarcab_evaluation.analytics.nlp_sentiment.top_topics.slice(0, 8)"
+                                    :key="t.kata"
+                                    class="rounded-full bg-purple-50 border border-purple-100 px-2.5 py-0.5 text-[11px] font-medium text-purple-800"
+                                >
+                                    #{{ t.kata }} ({{ t.frekuensi }})
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Systems Thinking: Klaster Sinergi Wilayah -->
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-3">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-purple-700">Systems Thinking · Rekomendasi Kwarda</span>
+                                <h3 class="text-sm font-bold text-slate-900 mt-0.5">Klaster Penanganan Terpadu Antar-Kwarcab</h3>
+                            </div>
+                            <div v-if="evaluasi.kwarcab_evaluation.analytics.klaster_sinergi?.length" class="space-y-2.5">
+                                <div v-for="kl in evaluasi.kwarcab_evaluation.analytics.klaster_sinergi" :key="kl.fokus" class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+                                    <p class="text-xs font-bold text-slate-900">{{ kl.fokus }} ({{ kl.jumlah_kwarcab }} Kwarcab)</p>
+                                    <p class="text-xs text-slate-700 leading-relaxed">{{ kl.rekomendasi_mudah }}</p>
+                                </div>
+                            </div>
+                            <p v-else class="text-xs text-slate-500">Belum ada klaster isu serupa lintas Kwarcab.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabel Ringkas Jawaban & Kendala per Kwarcab -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100">
+                        <h3 class="text-sm font-bold text-slate-900">Rekapitulasi Jawaban &amp; Kendala per Kwarcab</h3>
+                    </div>
+                    <div v-if="evaluasi.kwarcab_evaluation.rows?.length" class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-100 bg-slate-50/70 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                                    <th class="py-2.5 px-6">Kwarcab</th>
+                                    <th class="py-2.5 px-4">Pengisi</th>
+                                    <th class="py-2.5 px-4 text-right">Rencana Anggaran</th>
+                                    <th class="py-2.5 px-4 text-right">Realisasi</th>
+                                    <th class="py-2.5 px-6">Kendala / Catatan Utama</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr v-for="r in evaluasi.kwarcab_evaluation.rows" :key="r.id">
+                                    <td class="py-3 px-6 font-bold text-slate-900">{{ r.kwarcab_nama }}</td>
+                                    <td class="py-3 px-4 text-slate-600">{{ r.nama_pengisi }}</td>
+                                    <td class="py-3 px-4 text-right tabular-nums text-slate-700">{{ formatRupiah(r.anggaran_cabang) }}</td>
+                                    <td class="py-3 px-4 text-right tabular-nums font-semibold text-emerald-700">{{ formatRupiah(r.realisasi_cabang) }}</td>
+                                    <td class="py-3 px-6 text-slate-700 max-w-md">{{ r.kendala_ringkas }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p v-else class="p-6 text-xs text-slate-500">Belum ada data isian Kwarcab untuk tahun {{ selectedYear }}.</p>
+                </div>
+            </template>
         </div>
 
         <!-- Modal Live Preview PDF -->

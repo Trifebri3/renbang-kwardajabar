@@ -305,10 +305,10 @@ onMounted(() => fetchKwarcabMonitoring(null));
                             <div class="flex flex-wrap items-center gap-2">
                                 <h4 class="text-sm sm:text-base font-bold text-slate-900">{{ sub.kwarcab_nama }}</h4>
                                 <span
-                                    :class="statusBadgeClasses[sub.status_implementasi] || 'bg-slate-100 text-slate-700 border-slate-200'"
-                                    class="rounded-full border px-2.5 py-0.5 text-[11px] font-bold"
+                                    v-if="sub.status_implementasi === 'Sudah Terlaksana'"
+                                    class="rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold"
                                 >
-                                    {{ sub.status_implementasi }} ({{ sub.progres_persen }}%)
+                                    Sudah Terlaksana
                                 </span>
                             </div>
                             <p class="text-xs text-slate-500 mt-1">

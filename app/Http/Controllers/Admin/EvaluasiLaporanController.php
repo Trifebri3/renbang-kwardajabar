@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\IntelligenceReport;
+use App\Models\KwarcabForm;
 use App\Models\KwarcabSubmission;
 use App\Models\MonitoringKoordinasi;
 use App\Models\Periode;
@@ -109,7 +110,58 @@ class EvaluasiLaporanController extends Controller
             ->values()
             ->all();
 
-        $dataScience = $pythonAnalytics->analyze($year, $programs, $consolidated['trend_by_year'] ?? []);
+        $kwarcabForms = KwarcabForm::query()
+            ->withCount('submissions')
+            ->when($activePeriode, fn ($q) => $q->where('periode_id', $activePeriode->id))
+            ->where('tahun', $year)
+            ->orderByRaw("CASE kategori WHEN 'rencana_program' THEN 1 WHEN 'laporan_realisasi' THEN 2 ELSE 3 END")
+            ->latest('id')
+            ->get();
+
+        $requestedFormId = $request->query('form_id') ? (int) $request->query('form_id') : null;
+        $selectedKwarcabForm = $requestedFormId
+            ? $kwarcabForms->firstWhere('id', $requestedFormId)
+            : $kwarcabForms->first();
+
+        $kwarcabSubs = KwarcabSubmission::query()
+            ->with('form:id,fields')
+            ->where('tahun', $year)
+            ->when($selectedKwarcabForm, fn ($q) => $q->where('kwarcab_form_id', $selectedKwarcabForm->id))
+            ->orderBy('kwarcab_nama')
+            ->latest('id')
+            ->get();
+
+        $kwarcabAnggaran = (int) $kwarcabSubs->sum('anggaran_cabang');
+        $kwarcabRealisasi = (int) $kwarcabSubs->sum('realisasi_cabang');
+        $kwarcabRows = $kwarcabSubs->map(function (KwarcabSubmission $s): array {
+            $answers = is_array($s->answers) ? $s->answers : [];
+            $fields = is_array($s->form?->fields) ? $s->form->fields : [];
+            $kendalaKeys = collect($fields)
+                ->filter(fn ($f) => preg_match('/kendala|hambatan|tantangan|masalah|kesulitan|harapan|dukungan|saran/i', (string) ($f['label'] ?? '')))
+                ->pluck('id')
+                ->all();
+            $kendalaRingkas = collect($kendalaKeys)
+                ->map(fn ($key) => $answers[$key] ?? null)
+                ->filter(fn ($v) => is_string($v) && trim($v) !== '')
+                ->implode(' · ');
+
+            $statusImpl = $answers['_status_implementasi']
+                ?? ($s->progres_persen >= 100 ? 'Sudah Terlaksana' : ($s->realisasi_cabang > 0 ? 'Sudah Dilaporkan' : 'Terisi'));
+
+            return [
+                'id' => $s->id,
+                'kwarcab_nama' => $s->kwarcab_nama,
+                'nama_pengisi' => $s->nama_pengisi,
+                'jabatan_pengisi' => $s->jabatan_pengisi,
+                'kegiatan_count' => $s->kegiatan_count,
+                'anggaran_cabang' => $s->anggaran_cabang,
+                'realisasi_cabang' => $s->realisasi_cabang,
+                'status_implementasi' => $statusImpl,
+                'kendala_ringkas' => $kendalaRingkas ?: '-',
+            ];
+        })->values()->all();
+
+        $dataScience = $pythonAnalytics->analyze($year, $programs, $consolidated['trend_by_year'] ?? [], $selectedKwarcabForm?->id);
 
         return response()->json([
             'role' => UserRole::Admin->value,
@@ -171,6 +223,21 @@ class EvaluasiLaporanController extends Controller
             ],
             'audit_trail' => $auditTrail,
             'data_science' => $dataScience,
+            'kwarcab_evaluation' => [
+                'forms' => $kwarcabForms,
+                'selected_form' => $selectedKwarcabForm,
+                'summary' => [
+                    'total_kwarcab' => count(KwarcabForm::KWARCAB_LIST),
+                    'kwarcab_terisi' => $kwarcabSubs->pluck('kwarcab_nama')->unique()->count(),
+                    'total_submissions' => $kwarcabSubs->count(),
+                    'total_kegiatan' => (int) $kwarcabSubs->sum('kegiatan_count'),
+                    'total_anggaran' => $kwarcabAnggaran,
+                    'total_realisasi' => $kwarcabRealisasi,
+                    'realisasi_persen' => $kwarcabAnggaran > 0 ? round(($kwarcabRealisasi / $kwarcabAnggaran) * 100, 1) : 0.0,
+                ],
+                'rows' => $kwarcabRows,
+                'analytics' => $dataScience['kwarcab_analytics'] ?? null,
+            ],
             'reports' => $reports,
         ]);
     }
