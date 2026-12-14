@@ -47,7 +47,13 @@ export const useAuthStore = defineStore('auth', () => {
             await ensureCsrfCookie();
             await api.post('/login', credentials);
             await fetchUser();
-            toast.success('Berhasil masuk', `Selamat datang, ${user.value?.name || 'Pengguna'}.`);
+            if (!user.value) {
+                const msg = 'Sesi login tidak terbaca. Periksa APP_URL, SANCTUM_STATEFUL_DOMAINS, dan konfigurasi cookie HTTPS di .env server.';
+                errors.value = { general: [msg] };
+                toast.error('Sesi tidak aktif', msg);
+                return false;
+            }
+            toast.success('Berhasil masuk', `Selamat datang, ${user.value.name}.`);
             return true;
         } catch (error) {
             const message = extractErrors(error);
@@ -66,6 +72,12 @@ export const useAuthStore = defineStore('auth', () => {
             await ensureCsrfCookie();
             await api.post('/register', payload);
             await fetchUser();
+            if (!user.value) {
+                const msg = 'Akun dibuat tetapi sesi tidak terbaca. Periksa konfigurasi Sanctum/cookie di .env server.';
+                errors.value = { general: [msg] };
+                toast.error('Sesi tidak aktif', msg);
+                return false;
+            }
             toast.success('Pendaftaran berhasil', 'Akun Anda telah dibuat dan aktif.');
             return true;
         } catch (error) {
