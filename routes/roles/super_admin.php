@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\KoordinasiController;
 use App\Http\Controllers\SuperAdmin\BidangController;
 use App\Http\Controllers\SuperAdmin\DashboardController;
+use App\Http\Controllers\SuperAdmin\ImpersonationController;
 use App\Http\Controllers\SuperAdmin\IntelligenceController;
 use App\Http\Controllers\SuperAdmin\PerencanaanPeriodeController;
 use App\Http\Controllers\SuperAdmin\PeriodeController;
@@ -13,6 +14,7 @@ Route::middleware(['auth:sanctum', 'role:super_admin'])
     ->name('super-admin.')
     ->group(function (): void {
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
+        Route::post('/impersonate/{user}', [ImpersonationController::class, 'start'])->name('impersonate.start');
 
         Route::get('/bidang', [BidangController::class, 'index'])->name('bidang.index');
         Route::post('/bidang', [BidangController::class, 'store'])->name('bidang.store');

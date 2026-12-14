@@ -37,6 +37,11 @@ class DashboardController extends Controller
                 ['name' => 'Audit Log & Keamanan', 'status' => 'Aktif'],
                 ['name' => 'Konfigurasi Sistem', 'status' => 'Aktif'],
             ],
+            'users' => User::query()
+                ->with('bidangs:id,user_id,kode,nama')
+                ->orderByRaw("CASE role WHEN 'super_admin' THEN 1 WHEN 'admin' THEN 2 WHEN 'pimpinan' THEN 3 ELSE 4 END")
+                ->orderBy('name')
+                ->get(['id', 'name', 'email', 'role']),
         ]);
     }
 }

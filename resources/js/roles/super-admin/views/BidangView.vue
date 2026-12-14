@@ -1,10 +1,15 @@
 ﻿<script setup>
 import { onMounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import SuperAdminLayout from '../layouts/SuperAdminLayout.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import api from '@/lib/axios';
+import { getRoleDashboardPath } from '@/roles';
+import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
 
+const router = useRouter();
+const auth = useAuthStore();
 const toast = useToastStore();
 
 const items = ref([]);
@@ -302,6 +307,14 @@ async function saveBidangAccount() {
     }
 }
 
+async function impersonateBidangUser() {
+    if (!activeBidang.value?.user?.id) return;
+    const loggedIn = await auth.impersonateUser(activeBidang.value.user.id);
+    if (loggedIn) {
+        await router.replace(getRoleDashboardPath(loggedIn.role));
+    }
+}
+
 async function confirmDelete() {
     if (!deleteTarget.value) return;
     saving.value = true;
@@ -499,12 +512,23 @@ onMounted(fetchBidangs);
                             Akun ini digunakan oleh pengurus {{ activeBidang.kode }} untuk login ke workspace Bidang.
                         </p>
                     </div>
-                    <span
-                        class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold self-start sm:self-auto"
-                        :class="activeBidang.user ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'"
-                    >
-                        {{ activeBidang.user ? `Aktif · ${activeBidang.user.email}` : 'Belum Ada Akun' }}
-                    </span>
+                    <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                        <span
+                            class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold"
+                            :class="activeBidang.user ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'"
+                        >
+                            {{ activeBidang.user ? `Aktif · ${activeBidang.user.email}` : 'Belum Ada Akun' }}
+                        </span>
+                        <button
+                            v-if="activeBidang.user"
+                            type="button"
+                            @click="impersonateBidangUser"
+                            :disabled="auth.loading"
+                            class="rounded-xl bg-slate-900 px-3 py-1 text-xs font-semibold text-white hover:bg-purple-700 disabled:opacity-60 transition"
+                        >
+                            Impersonate Akun &rarr;
+                        </button>
+                    </div>
                 </div>
 
                 <form @submit.prevent="saveBidangAccount" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end bg-slate-50/80 rounded-xl p-4 border border-slate-100">

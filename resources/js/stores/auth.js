@@ -145,6 +145,42 @@ export const useAuthStore = defineStore('auth', () => {
         }
     }
 
+    async function impersonateUser(userId) {
+        const toast = useToastStore();
+        loading.value = true;
+        try {
+            await ensureCsrfCookie();
+            const { data } = await api.post(`/api/super-admin/impersonate/${userId}`);
+            user.value = data.user;
+            toast.success('Mode Impersonate Aktif', data.message);
+            return data.user;
+        } catch (error) {
+            const message = error.response?.data?.message || 'Gagal melakukan impersonate akun.';
+            toast.error('Gagal Impersonate', message);
+            return null;
+        } finally {
+            loading.value = false;
+        }
+    }
+
+    async function leaveImpersonation() {
+        const toast = useToastStore();
+        loading.value = true;
+        try {
+            await ensureCsrfCookie();
+            const { data } = await api.post('/api/impersonate/leave');
+            user.value = data.user;
+            toast.info('Kembali ke Super Admin', data.message);
+            return data.user;
+        } catch (error) {
+            const message = error.response?.data?.message || 'Gagal keluar dari mode impersonate.';
+            toast.error('Gagal Keluar Impersonate', message);
+            return null;
+        } finally {
+            loading.value = false;
+        }
+    }
+
     return {
         user,
         initialized,
@@ -159,5 +195,7 @@ export const useAuthStore = defineStore('auth', () => {
         logout,
         forgotPassword,
         resetPassword,
+        impersonateUser,
+        leaveImpersonation,
     };
 });

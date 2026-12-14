@@ -641,4 +641,51 @@ class MultiRoleAccessTest extends TestCase
             ->assertJsonPath('annual_review.is_approved', true)
             ->assertJsonPath('annual_review.components.executive_summary', 'Ringkasan tervalidasi TA 2026.');
     }
+
+    public function test_super_admin_can_impersonate_any_account_and_leave_impersonation(): void
+    {
+        $superAdmin = User::factory()->create(['role' => UserRole::SuperAdmin]);
+        $bidangUser = User::factory()->create(['role' => UserRole::Bidang]);
+        $adminUser = User::factory()->create(['role' => UserRole::Admin]);
+
+        // Non-super-admin cannot impersonate
+        $this->actingAs($adminUser)
+            ->postJson("/api/super-admin/impersonate/{$bidangUser->id}")
+            ->assertForbidden();
+
+        $this->app['auth']->forgetGuards();
+
+        // Super Admin impersonates Bidang user (with stateful SPA Referer header)
+        $this->actingAs($superAdmin, 'web')
+            ->withHeaders(['Referer' => 'http://localhost'])
+            ->postJson("/api/super-admin/impersonate/{$bidangUser->id}")
+            ->assertOk()
+            ->assertJsonPath('user.id', $bidangUser->id)
+            ->assertJsonPath('user.impersonating', true);
+
+        $this->app['auth']->forgetGuards();
+
+        $this->withHeaders(['Referer' => 'http://localhost'])
+            ->getJson('/api/user')
+            ->assertOk()
+            ->assertJsonPath('id', $bidangUser->id)
+            ->assertJsonPath('impersonating', true);
+
+        $this->withHeaders(['Referer' => 'http://localhost'])
+            ->getJson('/api/bidang/dashboard')
+            ->assertOk();
+
+        // Leave impersonation restores Super Admin
+        $this->withHeaders(['Referer' => 'http://localhost'])
+            ->postJson('/api/impersonate/leave')
+            ->assertOk()
+            ->assertJsonPath('user.id', $superAdmin->id)
+            ->assertJsonPath('user.impersonating', false);
+
+        $this->app['auth']->forgetGuards();
+
+        $this->withHeaders(['Referer' => 'http://localhost'])
+            ->getJson('/api/super-admin/dashboard')
+            ->assertOk();
+    }
 }
