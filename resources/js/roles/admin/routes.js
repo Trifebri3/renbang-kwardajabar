@@ -1,0 +1,28 @@
+import MonitoringView from './views/MonitoringView.vue';
+import PerencanaanView from './views/PerencanaanView.vue';
+import EvaluasiLaporanView from './views/EvaluasiLaporanView.vue';
+
+export default [
+    {
+        path: '/admin/dashboard',
+        redirect: '/admin/monitoring',
+    },
+    {
+        path: '/admin/monitoring',
+        name: 'admin.monitoring',
+        component: MonitoringView,
+        meta: { requiresAuth: true, roles: ['admin', 'super_admin'] },
+    },
+    {
+        path: '/admin/perencanaan',
+        name: 'admin.perencanaan',
+        component: PerencanaanView,
+        meta: { requiresAuth: true, roles: ['admin', 'super_admin'] },
+    },
+    {
+        path: '/admin/evaluasi-laporan',
+        name: 'admin.evaluasi-laporan',
+        component: EvaluasiLaporanView,
+        meta: { requiresAuth: true, roles: ['admin', 'super_admin'] },
+    },
+];

@@ -1,0 +1,31 @@
+import DashboardView from './views/DashboardView.vue';
+import BidangView from './views/BidangView.vue';
+import PeriodeRenstraView from './views/PeriodeRenstraView.vue';
+import PerencanaanPeriodeView from './views/PerencanaanPeriodeView.vue';
+
+export default [
+    {
+        path: '/super-admin/dashboard',
+        name: 'super-admin.dashboard',
+        component: DashboardView,
+        meta: { requiresAuth: true, role: 'super_admin' },
+    },
+    {
+        path: '/super-admin/bidang',
+        name: 'super-admin.bidang',
+        component: BidangView,
+        meta: { requiresAuth: true, role: 'super_admin' },
+    },
+    {
+        path: '/super-admin/periode',
+        name: 'super-admin.periode',
+        component: PeriodeRenstraView,
+        meta: { requiresAuth: true, role: 'super_admin' },
+    },
+    {
+        path: '/super-admin/perencanaan',
+        name: 'super-admin.perencanaan',
+        component: PerencanaanPeriodeView,
+        meta: { requiresAuth: true, role: 'super_admin' },
+    },
+];
