@@ -155,23 +155,23 @@ class Nphd2026Seeder extends Seeder
                 ],
             ],
             [
-                'kode' => 'NPHD-III-BINAMUDA',
+                'kode' => 'NPHD-IV-BINAMUDA',
                 'bidang_kode' => 'BINAMUDA',
-                'nama_program' => 'III. Pembinaan Anggota Muda dan Dewan Kerja Daerah',
+                'nama_program' => 'IV. Pembinaan Anggota Muda',
                 'latar_belakang' => $reviewBinamuda,
                 'penanggung_jawab' => 'H.R. Yana Suryatna, S.Ip., M.Si.',
                 'kegiatans' => [
                     [
-                        'nama_kegiatan' => 'A. Kursus Pengelola Dewan Kerja',
+                        'nama_kegiatan' => 'A. Kursus Pengelola Dewan Kerja (Program Penguatan & Peningkatan Kapasitas SDM Dewan Kerja)',
                         'waktu' => 'Minggu ke-1 bulan Juli 2026',
                         'lokasi' => 'Sukabumi',
                         'wilayah' => 'Kabupaten Sukabumi',
                         'peserta' => '85 orang',
                         'nominal' => 50_000_000,
-                        'catatan_belanja' => $reviewBinamuda,
+                        'catatan_belanja' => 'Kit Kegiatan, HVS, Flip Chart, Spanduk, Baligo, Makan Berat/Ringan, Uang Harian, Honorarium Narasumber.',
                     ],
                     [
-                        'nama_kegiatan' => 'B. Pendidikan dan Pelatihan Instruktur Muda (PPIM)',
+                        'nama_kegiatan' => 'B. Pendidikan dan Pelatihan Instruktur Muda / PPIM (Program Penguatan SDM Dewan Kerja)',
                         'waktu' => 'Minggu ke-4 bulan September 2026',
                         'lokasi' => 'Buper Kiarapayung',
                         'wilayah' => 'Kabupaten Sumedang',
@@ -188,8 +188,17 @@ class Nphd2026Seeder extends Seeder
                         'nominal' => 25_000_000,
                         'catatan_belanja' => $reviewBinamuda,
                     ],
+                ],
+            ],
+            [
+                'kode' => 'NPHD-XVI-PARTISIPASI',
+                'bidang_kode' => 'BINAMUDA',
+                'nama_program' => 'XVI. Partisipasi (Jambore Nasional & JOTA/JOTI)',
+                'latar_belakang' => $reviewBinamuda,
+                'penanggung_jawab' => 'H.R. Yana Suryatna, S.Ip., M.Si.',
+                'kegiatans' => [
                     [
-                        'nama_kegiatan' => 'D. Jambore Nasional Kontingen Daerah Jawa Barat 2026',
+                        'nama_kegiatan' => 'A. Jambore Nasional Kontingen Daerah Jawa Barat 2026',
                         'waktu' => '13–21 Agustus 2026',
                         'lokasi' => 'Buperta Cibubur',
                         'wilayah' => 'Kota Depok',
@@ -198,7 +207,7 @@ class Nphd2026Seeder extends Seeder
                         'catatan_belanja' => $reviewBinamuda,
                     ],
                     [
-                        'nama_kegiatan' => 'E. Jambore On The Air & Jambore On The Internet 2026',
+                        'nama_kegiatan' => 'B. Jambore On The Air & Jambore On The Internet (JOTA & JOTI) 2026',
                         'waktu' => '17–19 Oktober 2026',
                         'lokasi' => 'Kwarda Jawa Barat',
                         'wilayah' => 'Kota Bandung',
@@ -209,9 +218,9 @@ class Nphd2026Seeder extends Seeder
                 ],
             ],
             [
-                'kode' => 'NPHD-IV-BINAWASA',
+                'kode' => 'NPHD-V-BINAWASA',
                 'bidang_kode' => 'BINAWASA',
-                'nama_program' => 'IV. Pembinaan Anggota Dewasa (BINAWASA)',
+                'nama_program' => 'V. Pembinaan Anggota Dewasa (BINAWASA)',
                 'latar_belakang' => $reviewBinawasa,
                 'penanggung_jawab' => 'Wakabinawasa',
                 'kegiatans' => [
@@ -263,9 +272,9 @@ class Nphd2026Seeder extends Seeder
                 ],
             ],
             [
-                'kode' => 'NPHD-V-KERMA',
+                'kode' => 'NPHD-VI-KERMA',
                 'bidang_kode' => 'KERMA',
-                'nama_program' => 'V. Kerja Sama dan Kemitraan',
+                'nama_program' => 'VI. Kerja Sama dan Kemitraan',
                 'latar_belakang' => $reviewKerma,
                 'penanggung_jawab' => 'Sekretaris Bidang / Kak Embun Pragnyamartha',
                 'kegiatans' => [
@@ -299,9 +308,9 @@ class Nphd2026Seeder extends Seeder
                 ],
             ],
             [
-                'kode' => 'NPHD-VI-HUMASDIG',
+                'kode' => 'NPHD-VIII-HUMASDIG',
                 'bidang_kode' => 'HUMASDIG',
-                'nama_program' => 'VI. Kehumasan, Komunikasi dan Digital (KOMDIGI)',
+                'nama_program' => 'VIII. Kehumasan, Komunikasi dan Digital (KOMDIGI)',
                 'latar_belakang' => $reviewKomdigi,
                 'penanggung_jawab' => 'Irfan Paturohman (Kapusdatin) & Irma Yuliawantini, S.STP., M.AP. (Protokol)',
                 'kegiatans' => [
@@ -344,9 +353,9 @@ class Nphd2026Seeder extends Seeder
                 ],
             ],
             [
-                'kode' => 'NPHD-VII-SAKA',
+                'kode' => 'NPHD-IX-SAKA',
                 'bidang_kode' => 'SAKA',
-                'nama_program' => 'VII. Satuan Karya, Satuan Komunitas dan Gugus Darma',
+                'nama_program' => 'IX. Satuan Karya, Satuan Komunitas dan Gugus Darma',
                 'latar_belakang' => $reviewSaka,
                 'penanggung_jawab' => 'Drs. M. Syachrul Koswara, M.M. (Waka Bidang Saka, Sako dan Gugus Darma)',
                 'kegiatans' => [
@@ -362,9 +371,9 @@ class Nphd2026Seeder extends Seeder
                 ],
             ],
             [
-                'kode' => 'NPHD-VIII-MENSBUD',
+                'kode' => 'NPHD-X-MENSBUD',
                 'bidang_kode' => 'MENSBUD',
-                'nama_program' => 'VIII. Mental Spiritual dan Budaya',
+                'nama_program' => 'X. Mental Spiritual dan Budaya',
                 'latar_belakang' => $reviewMensbud,
                 'penanggung_jawab' => 'Dr. Hj. Sri Nurhayati, M.Si. (Waka Bidang Mensprit dan Budaya)',
                 'kegiatans' => [
@@ -389,9 +398,9 @@ class Nphd2026Seeder extends Seeder
                 ],
             ],
             [
-                'kode' => 'NPHD-IX-WASBANG',
+                'kode' => 'NPHD-XI-WASBANG',
                 'bidang_kode' => 'WASBANG',
-                'nama_program' => 'IX. Wawasan Kebangsaan dan Bela Negara',
+                'nama_program' => 'XI. Wawasan Kebangsaan dan Bela Negara',
                 'latar_belakang' => $reviewWasbang,
                 'penanggung_jawab' => 'Waka Wasbang dan Bela Negara',
                 'kegiatans' => [
@@ -407,9 +416,9 @@ class Nphd2026Seeder extends Seeder
                 ],
             ],
             [
-                'kode' => 'NPHD-X-SARPRAS',
+                'kode' => 'NPHD-XII-SARPRAS',
                 'bidang_kode' => 'SARPRAS',
-                'nama_program' => 'X. Aset dan Sarana Prasarana',
+                'nama_program' => 'XII. Aset dan Sarana Prasarana',
                 'latar_belakang' => $reviewSarpras,
                 'penanggung_jawab' => 'H. Asep Supriatna, S.IP., S.AN., M.M. (Waka Bidang Aset)',
                 'kegiatans' => [
@@ -434,9 +443,9 @@ class Nphd2026Seeder extends Seeder
                 ],
             ],
             [
-                'kode' => 'NPHD-XI-EKOKRAF',
+                'kode' => 'NPHD-XIII-EKOKRAF',
                 'bidang_kode' => 'EKOKRAF',
-                'nama_program' => 'XI. Kewirausahaan, Koperasi dan Ekonomi Kreatif',
+                'nama_program' => 'XIII. Kewirausahaan, Koperasi dan Ekonomi Kreatif',
                 'latar_belakang' => $reviewEkokraf,
                 'penanggung_jawab' => 'Uum Umuludin & Syarif Muhoyidin, M.Pd.',
                 'kegiatans' => [
@@ -481,7 +490,7 @@ class Nphd2026Seeder extends Seeder
             [
                 'kode' => 'NPHD-VII-ABDIMAS',
                 'bidang_kode' => 'ABDIMAS',
-                'nama_program' => 'XII. Pengabdian Masyarakat, Tanggap Bencana dan Lingkungan Hidup',
+                'nama_program' => 'VII. Pengabdian Masyarakat, Tanggap Bencana dan Lingkungan Hidup',
                 'latar_belakang' => $reviewAbdimas,
                 'penanggung_jawab' => 'Anne Hermadianne Adnan, S.Sos., M.A. (Sekretaris Bidang)',
                 'kegiatans' => [
