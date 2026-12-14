@@ -698,4 +698,61 @@ class MultiRoleAccessTest extends TestCase
             ->getJson('/api/super-admin/dashboard')
             ->assertOk();
     }
+
+    public function test_it_tools_requires_access_code_records_telemetry_and_expires_session(): void
+    {
+        $superAdmin = User::factory()->create(['role' => UserRole::SuperAdmin]);
+        $headers = ['Referer' => 'http://localhost'];
+
+        // Locked by default
+        $this->actingAs($superAdmin)
+            ->withHeaders($headers)
+            ->getJson('/api/super-admin/it-tools')
+            ->assertStatus(423);
+
+        // Wrong code logs security warning
+        $this->actingAs($superAdmin)
+            ->withHeaders($headers)
+            ->postJson('/api/super-admin/it-tools/unlock', ['code' => '999999'])
+            ->assertUnprocessable();
+
+        $this->assertDatabaseHas('system_telemetry_logs', [
+            'type' => 'security',
+            'level' => 'warning',
+        ]);
+
+        // Correct code (030204) unlocks session with TTL
+        $this->actingAs($superAdmin)
+            ->withHeaders($headers)
+            ->postJson('/api/super-admin/it-tools/unlock', ['code' => '030204'])
+            ->assertOk()
+            ->assertJsonPath('unlocked', true)
+            ->assertJsonPath('expires_in_seconds', 900);
+
+        $this->actingAs($superAdmin)
+            ->withHeaders($headers)
+            ->getJson('/api/super-admin/it-tools')
+            ->assertOk()
+            ->assertJsonStructure([
+                'unlocked',
+                'expires_in_seconds',
+                'system' => ['php_version', 'laravel_version', 'db_status'],
+                'metrics' => ['total_recorded', 'avg_duration_ms', 'security_count', 'error_count'],
+                'security_logs',
+                'error_logs',
+                'performance_logs',
+            ]);
+
+        // Manual lock immediately locks access again
+        $this->actingAs($superAdmin)
+            ->withHeaders($headers)
+            ->postJson('/api/super-admin/it-tools/lock')
+            ->assertOk()
+            ->assertJsonPath('unlocked', false);
+
+        $this->actingAs($superAdmin)
+            ->withHeaders($headers)
+            ->getJson('/api/super-admin/it-tools')
+            ->assertStatus(423);
+    }
 }

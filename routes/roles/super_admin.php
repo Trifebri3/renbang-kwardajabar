@@ -5,6 +5,7 @@ use App\Http\Controllers\SuperAdmin\BidangController;
 use App\Http\Controllers\SuperAdmin\DashboardController;
 use App\Http\Controllers\SuperAdmin\ImpersonationController;
 use App\Http\Controllers\SuperAdmin\IntelligenceController;
+use App\Http\Controllers\SuperAdmin\ItToolsController;
 use App\Http\Controllers\SuperAdmin\PerencanaanPeriodeController;
 use App\Http\Controllers\SuperAdmin\PeriodeController;
 use Illuminate\Support\Facades\Route;
@@ -57,4 +58,10 @@ Route::middleware(['auth:sanctum', 'role:super_admin'])
         Route::post('/koordinasi', [KoordinasiController::class, 'store'])->name('koordinasi.store');
         Route::put('/koordinasi/{koordinasi}', [KoordinasiController::class, 'update'])->name('koordinasi.update');
         Route::delete('/koordinasi/{koordinasi}', [KoordinasiController::class, 'destroy'])->name('koordinasi.destroy');
+
+        Route::get('/it-tools/status', [ItToolsController::class, 'status'])->name('it-tools.status');
+        Route::post('/it-tools/unlock', [ItToolsController::class, 'unlock'])->name('it-tools.unlock');
+        Route::post('/it-tools/lock', [ItToolsController::class, 'lock'])->name('it-tools.lock');
+        Route::get('/it-tools', [ItToolsController::class, 'index'])->name('it-tools.index');
+        Route::post('/it-tools/clear-logs', [ItToolsController::class, 'clearLogs'])->name('it-tools.clear-logs');
     });

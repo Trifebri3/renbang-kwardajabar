@@ -3,6 +3,7 @@ import BidangView from './views/BidangView.vue';
 import PeriodeRenstraView from './views/PeriodeRenstraView.vue';
 import PerencanaanPeriodeView from './views/PerencanaanPeriodeView.vue';
 import IntelligenceView from './views/IntelligenceView.vue';
+import ItToolsView from './views/ItToolsView.vue';
 
 export default [
     {
@@ -33,6 +34,12 @@ export default [
         path: '/super-admin/intelligence',
         name: 'super-admin.intelligence',
         component: IntelligenceView,
+        meta: { requiresAuth: true, role: 'super_admin' },
+    },
+    {
+        path: '/super-admin/it-tools',
+        name: 'super-admin.it-tools',
+        component: ItToolsView,
         meta: { requiresAuth: true, role: 'super_admin' },
     },
 ];
