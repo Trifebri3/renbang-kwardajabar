@@ -59,6 +59,27 @@ const allMonitoringKegiatan = computed(() => {
     return rows;
 });
 
+const groupedMonitoringKegiatan = computed(() => {
+    const groups = [];
+    const map = {};
+    allMonitoringKegiatan.value.forEach((k) => {
+        const key = k.bidang || 'Bidang';
+        if (!map[key]) {
+            map[key] = {
+                bidang: key,
+                total_pagu: 0,
+                total_serap: 0,
+                items: [],
+            };
+            groups.push(map[key]);
+        }
+        map[key].total_pagu += k.bantuan_nphd || 0;
+        map[key].total_serap += k.realisasi_serap || 0;
+        map[key].items.push(k);
+    });
+    return groups;
+});
+
 const statusClasses = {
     Selesai: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     Ditetapkan: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -816,64 +837,81 @@ onMounted(() => fetchMonitoring(false));
                     <span v-if="loading" class="text-xs text-slate-400">Memuat data...</span>
                 </div>
 
-                <div v-if="activeTab === 'kegiatan' && allMonitoringKegiatan.length" class="overflow-x-auto">
+                <div v-if="activeTab === 'kegiatan' && groupedMonitoringKegiatan.length" class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="border-b border-slate-100 bg-slate-50/60 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                                <th class="py-3 px-4">Bidang</th>
-                                <th class="py-3 px-4">Program &amp; Kegiatan</th>
+                            <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <th class="py-3 px-5">Program &amp; Kegiatan</th>
                                 <th class="py-3 px-4">Waktu, Tempat &amp; Peserta</th>
                                 <th class="py-3 px-4 text-right">Anggaran &amp; Penyerapan</th>
                                 <th class="py-3 px-4">Output &amp; Outcome</th>
                                 <th class="py-3 px-4 text-center">Dokumentasi</th>
-                                <th class="py-3 px-4 text-right">Detail</th>
+                                <th class="py-3 px-5 text-right">Detail</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100 text-xs">
-                            <tr v-for="(k, idx) in allMonitoringKegiatan" :key="`monev-${idx}`" class="hover:bg-slate-50/70 align-top">
-                                <td class="py-3.5 px-4 font-semibold text-slate-800 max-w-[180px]">
-                                    <span class="line-clamp-2">{{ k.bidang }}</span>
-                                </td>
-                                <td class="py-3.5 px-4 max-w-[240px]">
-                                    <span class="text-[11px] text-slate-500 block truncate">{{ k.nama_program }}</span>
-                                    <span class="font-semibold text-slate-900 line-clamp-2">{{ k.nama }}</span>
-                                </td>
-                                <td class="py-3.5 px-4 text-slate-600 max-w-[220px]">
-                                    <span class="font-medium text-slate-800 block truncate">{{ k.waktu }}</span>
-                                    <span class="block truncate">{{ k.lokasi }}</span>
-                                    <span class="text-[11px] text-slate-500 block truncate">Peserta: {{ k.capaian_peserta }} / {{ k.peserta_label }}</span>
-                                </td>
-                                <td class="py-3.5 px-4 text-right tabular-nums whitespace-nowrap">
-                                    <span class="block text-slate-600">Pagu: {{ formatRupiah(k.bantuan_nphd) }}</span>
-                                    <span class="block font-bold text-purple-700">Serapan: {{ formatRupiah(k.realisasi_serap) }}</span>
-                                </td>
-                                <td class="py-3.5 px-4 text-slate-700 max-w-[200px] space-y-1">
-                                    <p class="truncate"><span class="font-semibold text-slate-500">Output:</span> {{ k.output || '-' }}</p>
-                                    <p class="truncate"><span class="font-semibold text-slate-500">Outcome:</span> {{ k.outcome || '-' }}</p>
-                                </td>
-                                <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                    <a
-                                        v-if="k.dokumentasi_url"
-                                        :href="k.dokumentasi_url"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        class="inline-flex items-center rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1 text-[11px] font-semibold text-purple-700 hover:bg-purple-100"
-                                    >
-                                        Lihat File
-                                    </a>
-                                    <span v-else class="text-slate-400">-</span>
-                                </td>
-                                <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                                    <button
-                                        type="button"
-                                        @click="openKegiatanDetail(k)"
-                                        class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
-                                    >
-                                        Detail
-                                    </button>
-                                </td>
-                            </tr>
-                        </tbody>
+                        <template v-for="(group, gIdx) in groupedMonitoringKegiatan" :key="`group-${group.bidang}`">
+                            <tbody>
+                                <tr :class="gIdx > 0 ? 'border-t-4 border-slate-200' : ''" class="bg-slate-100/90 border-b border-slate-200">
+                                    <td colspan="6" class="py-2.5 px-5">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <div class="flex items-center gap-2.5">
+                                                <span class="w-2 h-2 rounded-full bg-purple-700"></span>
+                                                <span class="text-xs font-bold text-slate-900">{{ group.bidang }}</span>
+                                                <span class="rounded-full bg-white border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                                                    {{ group.items.length }} kegiatan
+                                                </span>
+                                            </div>
+                                            <div class="text-[11px] text-slate-600 tabular-nums">
+                                                Total Pagu: <strong class="text-slate-900">{{ formatRupiah(group.total_pagu) }}</strong> ·
+                                                Serapan: <strong class="text-purple-700">{{ formatRupiah(group.total_serap) }}</strong>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                            <tbody class="divide-y divide-slate-100 text-xs">
+                                <tr v-for="(k, idx) in group.items" :key="`monev-${gIdx}-${idx}`" class="hover:bg-slate-50/70 align-top">
+                                    <td class="py-3.5 px-5 max-w-[280px]">
+                                        <span class="text-[11px] text-slate-500 block truncate">{{ k.nama_program }}</span>
+                                        <span class="font-semibold text-slate-900 line-clamp-2">{{ k.nama }}</span>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-slate-600 max-w-[240px]">
+                                        <span class="font-medium text-slate-800 block truncate">{{ k.waktu }}</span>
+                                        <span class="block truncate">{{ k.lokasi }}</span>
+                                        <span class="text-[11px] text-slate-500 block truncate">Peserta: {{ k.capaian_peserta }} / {{ k.peserta_label }}</span>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-right tabular-nums whitespace-nowrap">
+                                        <span class="block text-slate-600">Pagu: {{ formatRupiah(k.bantuan_nphd) }}</span>
+                                        <span class="block font-bold text-purple-700">Serapan: {{ formatRupiah(k.realisasi_serap) }}</span>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-slate-700 max-w-[220px] space-y-1">
+                                        <p class="truncate"><span class="font-semibold text-slate-500">Output:</span> {{ k.output || '-' }}</p>
+                                        <p class="truncate"><span class="font-semibold text-slate-500">Outcome:</span> {{ k.outcome || '-' }}</p>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                        <a
+                                            v-if="k.dokumentasi_url"
+                                            :href="k.dokumentasi_url"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="inline-flex items-center rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1 text-[11px] font-semibold text-purple-700 hover:bg-purple-100"
+                                        >
+                                            Lihat File
+                                        </a>
+                                        <span v-else class="text-slate-400">-</span>
+                                    </td>
+                                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                        <button
+                                            type="button"
+                                            @click="openKegiatanDetail(k)"
+                                            class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                                        >
+                                            Detail
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </template>
                     </table>
                 </div>
 
