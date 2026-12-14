@@ -2,6 +2,7 @@ import DashboardView from './views/DashboardView.vue';
 import BidangView from './views/BidangView.vue';
 import PeriodeRenstraView from './views/PeriodeRenstraView.vue';
 import PerencanaanPeriodeView from './views/PerencanaanPeriodeView.vue';
+import IntelligenceView from './views/IntelligenceView.vue';
 
 export default [
     {
@@ -26,6 +27,12 @@ export default [
         path: '/super-admin/perencanaan',
         name: 'super-admin.perencanaan',
         component: PerencanaanPeriodeView,
+        meta: { requiresAuth: true, role: 'super_admin' },
+    },
+    {
+        path: '/super-admin/intelligence',
+        name: 'super-admin.intelligence',
+        component: IntelligenceView,
         meta: { requiresAuth: true, role: 'super_admin' },
     },
 ];

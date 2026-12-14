@@ -547,4 +547,98 @@ class MultiRoleAccessTest extends TestCase
             ->assertJsonPath('kpi.anggaran_serapan', 100000000)
             ->assertJsonPath('kpi.capaian_peserta', 300);
     }
+
+    public function test_coordination_and_data_intelligence_workflow_publishes_to_evaluasi_laporan(): void
+    {
+        $superAdmin = User::factory()->create(['role' => UserRole::SuperAdmin]);
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $periode = Periode::create([
+            'nama' => 'Masa Bakti 2025–2030',
+            'tahun_mulai' => 2025,
+            'tahun_selesai' => 2030,
+            'is_active' => true,
+        ]);
+        $bidang = Bidang::create([
+            'periode_id' => $periode->id,
+            'kode' => 'ABDIMAS',
+            'nama' => 'Bidang Abdimas',
+            'is_active' => true,
+        ]);
+        $program = \App\Models\RencanaProgram::create([
+            'periode_id' => $periode->id,
+            'bidang_id' => $bidang->id,
+            'tahun' => 2026,
+            'kode' => 'NPHD-VII-ABDIMAS',
+            'nama_program' => 'Pramuka SIGAP',
+            'status' => 'Berjalan',
+        ]);
+        \App\Models\RencanaKegiatan::create([
+            'rencana_program_id' => $program->id,
+            'nama_kegiatan' => 'Pelatihan Rescue',
+            'peserta' => '200 Orang',
+            'capaian_peserta' => 150,
+            'anggaran_usulan' => 100000000,
+            'bantuan_nphd' => 100000000,
+            'realisasi_serap' => 75000000,
+            'progres' => 60,
+            'status' => 'Berjalan',
+        ]);
+
+        // Layer 2: Coordination issue recorded by Operator
+        $koorRes = $this->actingAs($admin)
+            ->postJson('/api/admin/koordinasi', [
+                'tahun' => 2026,
+                'bidang_id' => $bidang->id,
+                'rencana_program_id' => $program->id,
+                'kendala' => 'Jadwal peserta tertunda hujan',
+                'tindak_lanjut' => 'Jadwal ulang minggu berikutnya',
+                'pic' => 'Sekretaris Abdimas',
+            ])
+            ->assertCreated();
+
+        $koorId = $koorRes->json('data.id');
+        $this->actingAs($admin)
+            ->putJson("/api/admin/koordinasi/{$koorId}", ['status' => 'selesai'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'selesai');
+
+        // Layer 3: Super Admin Data Intelligence generates, reviews, and approves
+        $genRes = $this->actingAs($superAdmin)
+            ->postJson('/api/super-admin/intelligence/generate', [
+                'tahun' => 2026,
+                'focus_note' => 'Evaluasi serapan vs progres fisik',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'draft')
+            ->assertJsonPath('data.raw_snapshot.serapan_persen', 75)
+            ->assertJsonPath('data.raw_snapshot.progres_fisik_persen', 60);
+
+        $reportId = $genRes->json('data.id');
+
+        $this->actingAs($superAdmin)
+            ->putJson("/api/super-admin/intelligence/{$reportId}", [
+                'executive_summary' => 'Ringkasan tervalidasi TA 2026.',
+                'strategic_achievement' => 'Capaian strategis baik.',
+                'financial_performance' => 'Serapan 75%.',
+                'program_performance' => 'Fisik 60%.',
+                'challenges_findings' => '1 kendala selesai.',
+                'strategic_recommendations' => 'Lanjutkan akselerasi.',
+                'next_year_planning' => 'Baseline 2027 siap.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'reviewed');
+
+        $this->actingAs($superAdmin)
+            ->postJson("/api/super-admin/intelligence/{$reportId}/approve")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'approved');
+
+        // Layer 4: Evaluasi & Laporan displays approved report
+        $this->actingAs($admin)
+            ->getJson('/api/admin/evaluasi-laporan?tahun=2026')
+            ->assertOk()
+            ->assertJsonPath('annual_review.is_approved', true)
+            ->assertJsonPath('annual_review.components.executive_summary', 'Ringkasan tervalidasi TA 2026.');
+    }
 }

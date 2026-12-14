@@ -7,13 +7,23 @@ import { useToastStore } from '@/stores/toast';
 const toast = useToastStore();
 const evaluasi = ref(null);
 const selectedYear = ref(2026);
-const years = ref([2026, 2027, 2028, 2029]);
+const years = ref([2025, 2026, 2027, 2028, 2029, 2030]);
 const loading = ref(true);
 
 const statusClasses = {
     Terverifikasi: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     'Menunggu Review': 'bg-amber-50 text-amber-700 border-amber-200',
 };
+
+const reportComponentLabels = [
+    { key: 'executive_summary', title: '1. Executive Summary', subtitle: 'Ringkasan performa organisasi.' },
+    { key: 'strategic_achievement', title: '2. Strategic Achievement', subtitle: 'Ketercapaian sasaran Renstra.' },
+    { key: 'financial_performance', title: '3. Financial Performance', subtitle: 'Analisis realisasi dan efisiensi anggaran.' },
+    { key: 'program_performance', title: '4. Program Performance', subtitle: 'Capaian output dan outcome.' },
+    { key: 'challenges_findings', title: '5. Challenges & Findings', subtitle: 'Kendala, deviasi dan temuan.' },
+    { key: 'strategic_recommendations', title: '6. Strategic Recommendations', subtitle: 'Rekomendasi tindak lanjut.' },
+    { key: 'next_year_planning', title: '7. Next Year Planning', subtitle: 'Masukan untuk rencana tahun berikutnya.' },
+];
 
 async function fetchEvaluasi(year, notify = false) {
     loading.value = true;
@@ -36,76 +46,126 @@ async function fetchEvaluasi(year, notify = false) {
     }
 }
 
+function printAnnualReport() {
+    toast.info('Menyiapkan Annual Report PDF', `Membuka dialog cetak laporan tahun ${selectedYear.value}...`);
+    window.print();
+}
+
 onMounted(() => fetchEvaluasi(selectedYear.value, false));
 </script>
 
 <template>
     <AdminLayout>
         <div class="space-y-6">
+            <!-- Header + Year Selector -->
             <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
                 <div>
-                    <p class="text-xs font-medium uppercase tracking-wider text-slate-500">
-                        Admin · Renbang
+                    <p class="text-xs font-semibold uppercase tracking-wider text-purple-700">
+                        Organizational Performance Review · {{ evaluasi?.annual_review?.status || 'Validated Data' }}
                     </p>
-                    <h1 class="text-xl sm:text-2xl font-semibold text-slate-900 mt-1">
-                        {{ evaluasi?.title || `Evaluasi & Laporan ${selectedYear}` }}
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">
+                        Annual Performance Report ({{ selectedYear }})
                     </h1>
                     <p class="text-sm text-slate-600 mt-1">
-                        {{ evaluasi?.description || 'Rekapitulasi evaluasi kinerja perencanaan, capaian indikator, dan laporan berkala.' }}
+                        {{ evaluasi?.description || 'Menyajikan hasil analisis tervalidasi dan laporan tahunan resmi organisasi.' }}
                     </p>
                 </div>
 
-                <div class="flex items-center gap-1.5 bg-white border border-slate-200/80 rounded-xl p-1 shadow-2xs self-start sm:self-auto">
-                    <span class="text-xs font-medium text-slate-500 px-2">Tahun:</span>
+                <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                    <div class="flex items-center gap-1 bg-white border border-slate-200/80 rounded-xl p-1 shadow-2xs">
+                        <button
+                            v-for="year in years"
+                            :key="year"
+                            type="button"
+                            @click="fetchEvaluasi(year, true)"
+                            :disabled="loading && selectedYear === year"
+                            :class="[
+                                'rounded-lg px-2.5 py-1.5 text-xs font-semibold transition tabular-nums',
+                                selectedYear === year
+                                    ? 'bg-slate-900 text-white shadow-2xs'
+                                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                            ]"
+                        >
+                            {{ year }}
+                        </button>
+                    </div>
+
                     <button
-                        v-for="year in years"
-                        :key="year"
                         type="button"
-                        @click="fetchEvaluasi(year, true)"
-                        :disabled="loading && selectedYear === year"
-                        :class="[
-                            'rounded-lg px-3 py-1.5 text-xs font-semibold transition tabular-nums',
-                            selectedYear === year
-                                ? 'bg-slate-900 text-white shadow-2xs'
-                                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
-                        ]"
+                        @click="printAnnualReport"
+                        class="rounded-xl bg-purple-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-purple-800 transition"
                     >
-                        {{ year }}
+                        Cetak Annual Report PDF
                     </button>
                 </div>
             </div>
 
-            <div v-if="evaluasi?.summary" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div class="bg-white rounded-xl border border-slate-200/80 p-5 shadow-2xs">
-                    <p class="text-xs font-medium text-slate-500">Total Laporan</p>
-                    <p class="text-2xl font-semibold text-slate-900 mt-2 tabular-nums">
-                        {{ evaluasi.summary.total_laporan }}
+            <!-- 4 KPI Organizational Performance Review -->
+            <div v-if="evaluasi?.annual_review" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                    <p class="text-xs font-medium text-slate-500">Bidang Dievaluasi</p>
+                    <p class="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
+                        {{ evaluasi.annual_review.bidang_dievaluasi }}
                     </p>
                 </div>
-                <div class="bg-white rounded-xl border border-slate-200/80 p-5 shadow-2xs">
-                    <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500" />
-                        <p class="text-xs font-medium text-slate-500">Terverifikasi</p>
-                    </div>
-                    <p class="text-2xl font-semibold text-slate-900 mt-2 tabular-nums">
-                        {{ evaluasi.summary.terverifikasi }}
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                    <p class="text-xs font-medium text-slate-500">Program Dievaluasi</p>
+                    <p class="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
+                        {{ evaluasi.annual_review.program_dievaluasi }}
                     </p>
                 </div>
-                <div class="bg-white rounded-xl border border-slate-200/80 p-5 shadow-2xs">
-                    <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-amber-500" />
-                        <p class="text-xs font-medium text-slate-500">Menunggu Review</p>
-                    </div>
-                    <p class="text-2xl font-semibold text-slate-900 mt-2 tabular-nums">
-                        {{ evaluasi.summary.menunggu_review }}
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                    <p class="text-xs font-medium text-slate-500">Rata-rata Ketercapaian Fisik</p>
+                    <p class="text-2xl font-bold text-purple-700 mt-1.5 tabular-nums">
+                        {{ evaluasi.annual_review.rata_rata_ketercapaian }}%
+                    </p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                    <p class="text-xs font-medium text-slate-500">Penyerapan Anggaran</p>
+                    <p class="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
+                        {{ evaluasi.annual_review.penyerapan_anggaran }}%
                     </p>
                 </div>
             </div>
 
-            <div class="bg-white rounded-xl border border-slate-200/80 shadow-2xs overflow-hidden">
+            <!-- 7 Komponen Laporan Tahunan Tervalidasi (dari Super Admin Data Intelligence) -->
+            <div v-if="evaluasi?.annual_review?.is_approved && evaluasi.annual_review.components" class="space-y-4">
+                <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
+                    <span>
+                        <strong>Laporan Resmi Tervalidasi:</strong>
+                        Disetujui oleh {{ evaluasi.annual_review.approved_by || 'Super Admin' }} pada {{ evaluasi.annual_review.approved_at || '-' }}.
+                    </span>
+                    <span class="rounded-full bg-emerald-700 text-white px-2.5 py-0.5 text-[10px] font-bold uppercase">Approved</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div
+                        v-for="comp in reportComponentLabels"
+                        :key="comp.key"
+                        class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-2"
+                        :class="comp.key === 'executive_summary' ? 'md:col-span-2' : ''"
+                    >
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900">{{ comp.title }}</h2>
+                            <p class="text-[11px] text-purple-700 font-medium">{{ comp.subtitle }}</p>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                            {{ evaluasi.annual_review.components[comp.key] }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div v-else class="rounded-2xl border border-amber-200 bg-amber-50/60 p-5 text-xs sm:text-sm text-amber-900">
+                <strong>Menunggu Persetujuan Laporan Tahunan ({{ selectedYear }}):</strong>
+                Hasil analisis AI/LLM diolah oleh Operator atau Super Admin pada menu <strong>Data Intelligence Center</strong>, lalu dipublikasikan ke sini setelah ditinjau &amp; disetujui.
+            </div>
+
+            <!-- Tabel Status Program -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
                 <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                     <h2 class="text-sm font-semibold text-slate-900">
-                        Arsip Evaluasi &amp; Laporan ({{ selectedYear }})
+                        Rekapitulasi Status Program ({{ selectedYear }})
                     </h2>
                     <span v-if="loading" class="text-xs text-slate-400">Memuat data...</span>
                 </div>
@@ -113,28 +173,20 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
                 <div v-if="evaluasi?.reports?.length" class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="border-b border-slate-100 bg-slate-50/60 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            <tr class="border-b border-slate-100 bg-slate-50/60 text-xs font-medium uppercase tracking-wider text-slate-500">
                                 <th class="py-3 px-6">Kode</th>
-                                <th class="py-3 px-4">Judul Laporan</th>
+                                <th class="py-3 px-4">Program Kerja</th>
                                 <th class="py-3 px-4">Bidang</th>
-                                <th class="py-3 px-4">Tanggal</th>
+                                <th class="py-3 px-4 text-center">Progres Fisik</th>
                                 <th class="py-3 px-6 text-right">Status</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-sm">
                             <tr v-for="report in evaluasi.reports" :key="report.kode" class="hover:bg-slate-50/70 transition">
-                                <td class="py-3.5 px-6 font-mono text-xs text-slate-500 whitespace-nowrap">
-                                    {{ report.kode }}
-                                </td>
-                                <td class="py-3.5 px-4 font-medium text-slate-900">
-                                    {{ report.judul }}
-                                </td>
-                                <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">
-                                    {{ report.bidang }}
-                                </td>
-                                <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">
-                                    {{ report.tanggal }}
-                                </td>
+                                <td class="py-3.5 px-6 font-mono text-xs text-slate-500 whitespace-nowrap">{{ report.kode }}</td>
+                                <td class="py-3.5 px-4 font-medium text-slate-900">{{ report.judul }}</td>
+                                <td class="py-3.5 px-4 text-slate-600">{{ report.bidang }}</td>
+                                <td class="py-3.5 px-4 text-center font-semibold text-purple-700 tabular-nums">{{ report.progres }}%</td>
                                 <td class="py-3.5 px-6 text-right whitespace-nowrap">
                                     <span
                                         class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium"
@@ -149,9 +201,7 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
                 </div>
 
                 <div v-else-if="!loading" class="p-6">
-                    <p class="text-sm text-slate-500">
-                        Belum ada laporan evaluasi untuk tahun {{ selectedYear }}.
-                    </p>
+                    <p class="text-sm text-slate-500">Belum ada data program untuk tahun {{ selectedYear }}.</p>
                 </div>
             </div>
         </div>

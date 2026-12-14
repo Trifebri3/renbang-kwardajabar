@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Admin\KoordinasiController;
 use App\Http\Controllers\SuperAdmin\BidangController;
 use App\Http\Controllers\SuperAdmin\DashboardController;
+use App\Http\Controllers\SuperAdmin\IntelligenceController;
 use App\Http\Controllers\SuperAdmin\PerencanaanPeriodeController;
 use App\Http\Controllers\SuperAdmin\PeriodeController;
 use Illuminate\Support\Facades\Route;
@@ -42,4 +44,14 @@ Route::middleware(['auth:sanctum', 'role:super_admin'])
         Route::post('/perencanaan/program/{program}/kegiatan', [PerencanaanPeriodeController::class, 'storeKegiatan'])->name('perencanaan.kegiatan.store');
         Route::put('/perencanaan/kegiatan/{kegiatan}', [PerencanaanPeriodeController::class, 'updateKegiatan'])->name('perencanaan.kegiatan.update');
         Route::delete('/perencanaan/kegiatan/{kegiatan}', [PerencanaanPeriodeController::class, 'destroyKegiatan'])->name('perencanaan.kegiatan.destroy');
+
+        Route::get('/intelligence', [IntelligenceController::class, 'index'])->name('intelligence.index');
+        Route::post('/intelligence/generate', [IntelligenceController::class, 'generate'])->name('intelligence.generate');
+        Route::put('/intelligence/{report}', [IntelligenceController::class, 'update'])->name('intelligence.update');
+        Route::post('/intelligence/{report}/approve', [IntelligenceController::class, 'approve'])->name('intelligence.approve');
+
+        Route::get('/koordinasi', [KoordinasiController::class, 'index'])->name('koordinasi.index');
+        Route::post('/koordinasi', [KoordinasiController::class, 'store'])->name('koordinasi.store');
+        Route::put('/koordinasi/{koordinasi}', [KoordinasiController::class, 'update'])->name('koordinasi.update');
+        Route::delete('/koordinasi/{koordinasi}', [KoordinasiController::class, 'destroy'])->name('koordinasi.destroy');
     });

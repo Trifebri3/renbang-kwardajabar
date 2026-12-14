@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
 import OperatorLayout from '../layouts/OperatorLayout.vue';
+import DataIntelligencePanel from '@/components/DataIntelligencePanel.vue';
 import api from '@/lib/axios';
 import { useToastStore } from '@/stores/toast';
 
@@ -288,6 +289,26 @@ onMounted(() => fetchOperator(false));
                 >
                     Kesiapan &amp; Akun Bidang ({{ filteredBidangs.length }})
                 </button>
+                <button
+                    type="button"
+                    @click="activeTab = 'koordinasi'"
+                    :class="[
+                        'rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0',
+                        activeTab === 'koordinasi' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100',
+                    ]"
+                >
+                    Koordinasi &amp; Tindak Lanjut
+                </button>
+                <button
+                    type="button"
+                    @click="activeTab = 'intelligence'"
+                    :class="[
+                        'rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0',
+                        activeTab === 'intelligence' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100',
+                    ]"
+                >
+                    Data Intelligence (AI)
+                </button>
             </div>
 
             <!-- TAB 1: INPUT REALISASI & EXCEL (SEMUA BIDANG) -->
@@ -428,7 +449,7 @@ onMounted(() => fetchOperator(false));
             </div>
 
             <!-- TAB 2: KESIAPAN & AKUN BIDANG -->
-            <div v-else class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+            <div v-else-if="activeTab === 'bidang'" class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
                 <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <h2 class="text-sm sm:text-base font-bold text-slate-900">
@@ -494,6 +515,15 @@ onMounted(() => fetchOperator(false));
                     </table>
                 </div>
             </div>
+
+            <!-- TAB 3 & 4: KOORDINASI & DATA INTELLIGENCE (AI) -->
+            <DataIntelligencePanel
+                v-else
+                api-prefix="/api/admin"
+                :initial-year="selectedYear"
+                :initial-tab="activeTab === 'koordinasi' ? 'koordinasi' : 'intelligence'"
+                :hide-tabs="true"
+            />
         </div>
 
         <!-- MODAL INPUT REALISASI KEGIATAN -->

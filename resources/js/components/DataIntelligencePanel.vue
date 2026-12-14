@@ -1,0 +1,581 @@
+<script setup>
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import api from '@/lib/axios';
+import { useToastStore } from '@/stores/toast';
+
+const props = defineProps({
+    apiPrefix: {
+        type: String,
+        default: '/api/super-admin',
+    },
+    initialYear: {
+        type: Number,
+        default: 2026,
+    },
+    initialTab: {
+        type: String,
+        default: 'intelligence', // 'intelligence' | 'koordinasi'
+    },
+    hideTabs: {
+        type: Boolean,
+        default: false,
+    },
+});
+
+const toast = useToastStore();
+
+const activeTab = ref(props.initialTab);
+const selectedYear = ref(props.initialYear);
+const years = ref([2025, 2026, 2027, 2028, 2029, 2030]);
+const loading = ref(true);
+const processing = ref(false);
+
+const intelligence = ref(null);
+const selectedReport = ref(null);
+const focusNote = ref('');
+
+const reportForm = reactive({
+    executive_summary: '',
+    strategic_achievement: '',
+    financial_performance: '',
+    program_performance: '',
+    challenges_findings: '',
+    strategic_recommendations: '',
+    next_year_planning: '',
+    catatan_validasi: '',
+});
+
+const koordinasi = ref(null);
+const koordinasiForm = reactive({
+    bidang_id: '',
+    rencana_program_id: '',
+    kendala: '',
+    catatan_koordinasi: '',
+    tindak_lanjut: '',
+    pic: '',
+    batas_waktu: '',
+});
+
+watch(
+    () => props.initialTab,
+    (val) => {
+        activeTab.value = val;
+    },
+);
+
+function formatRupiah(amount) {
+    return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        maximumFractionDigits: 0,
+    }).format(amount || 0);
+}
+
+const reportStatusBadges = {
+    draft: 'bg-amber-50 text-amber-800 border-amber-200',
+    reviewed: 'bg-purple-50 text-purple-800 border-purple-200',
+    approved: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+};
+
+const koordinasiStatusBadges = {
+    terbuka: 'bg-rose-50 text-rose-700 border-rose-200',
+    dalam_proses: 'bg-amber-50 text-amber-800 border-amber-200',
+    selesai: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+};
+
+const filteredProgramsForKoordinasi = computed(() => {
+    const progs = koordinasi.value?.program_options || [];
+    if (!koordinasiForm.bidang_id) return progs;
+    return progs.filter((p) => p.bidang_id === Number(koordinasiForm.bidang_id));
+});
+
+function selectReport(rep) {
+    selectedReport.value = rep;
+    if (!rep) return;
+    reportForm.executive_summary = rep.executive_summary || '';
+    reportForm.strategic_achievement = rep.strategic_achievement || '';
+    reportForm.financial_performance = rep.financial_performance || '';
+    reportForm.program_performance = rep.program_performance || '';
+    reportForm.challenges_findings = rep.challenges_findings || '';
+    reportForm.strategic_recommendations = rep.strategic_recommendations || '';
+    reportForm.next_year_planning = rep.next_year_planning || '';
+    reportForm.catatan_validasi = rep.catatan_validasi || '';
+}
+
+async function fetchAll() {
+    loading.value = true;
+    try {
+        const [intRes, koorRes] = await Promise.all([
+            api.get(`${props.apiPrefix}/intelligence`, { params: { tahun: selectedYear.value } }),
+            api.get(`${props.apiPrefix}/koordinasi`, { params: { tahun: selectedYear.value } }),
+        ]);
+        intelligence.value = intRes.data;
+        koordinasi.value = koorRes.data;
+        if (Array.isArray(intRes.data.available_years)) {
+            years.value = intRes.data.available_years;
+        }
+        const reports = intRes.data.reports || [];
+        if (reports.length) {
+            const match = selectedReport.value
+                ? reports.find((r) => r.id === selectedReport.value.id)
+                : null;
+            selectReport(match || reports[0]);
+        } else {
+            selectedReport.value = null;
+        }
+    } catch (error) {
+        toast.error('Gagal memuat Data Intelligence', error.response?.data?.message || 'Terjadi kesalahan.');
+    } finally {
+        loading.value = false;
+    }
+}
+
+async function generateAnalysis() {
+    processing.value = true;
+    try {
+        const { data } = await api.post(`${props.apiPrefix}/intelligence/generate`, {
+            tahun: selectedYear.value,
+            focus_note: focusNote.value || null,
+        });
+        toast.success('Analisis AI/LLM Selesai', data.message);
+        focusNote.value = '';
+        await fetchAll();
+        if (data.data) selectReport(data.data);
+    } catch (error) {
+        toast.error('Gagal memproses analisis', error.response?.data?.message || 'Terjadi kesalahan.');
+    } finally {
+        processing.value = false;
+    }
+}
+
+async function saveReview() {
+    if (!selectedReport.value) return;
+    processing.value = true;
+    try {
+        const { data } = await api.put(`${props.apiPrefix}/intelligence/${selectedReport.value.id}`, {
+            ...reportForm,
+            status: 'reviewed',
+        });
+        toast.success('Review Disimpan', data.message);
+        await fetchAll();
+    } catch (error) {
+        toast.error('Gagal menyimpan review', error.response?.data?.message || 'Periksa kembali isian Anda.');
+    } finally {
+        processing.value = false;
+    }
+}
+
+async function approveReport() {
+    if (!selectedReport.value) return;
+    processing.value = true;
+    try {
+        const { data } = await api.post(`${props.apiPrefix}/intelligence/${selectedReport.value.id}/approve`, {
+            catatan_validasi: reportForm.catatan_validasi,
+        });
+        toast.success('Laporan Disetujui (Approved)', data.message);
+        await fetchAll();
+    } catch (error) {
+        toast.error('Gagal menyetujui laporan', error.response?.data?.message || 'Terjadi kesalahan.');
+    } finally {
+        processing.value = false;
+    }
+}
+
+async function submitKoordinasi() {
+    processing.value = true;
+    try {
+        const { data } = await api.post(`${props.apiPrefix}/koordinasi`, {
+            tahun: selectedYear.value,
+            bidang_id: koordinasiForm.bidang_id || null,
+            rencana_program_id: koordinasiForm.rencana_program_id || null,
+            kendala: koordinasiForm.kendala,
+            catatan_koordinasi: koordinasiForm.catatan_koordinasi || null,
+            tindak_lanjut: koordinasiForm.tindak_lanjut,
+            pic: koordinasiForm.pic,
+            batas_waktu: koordinasiForm.batas_waktu || null,
+        });
+        toast.success('Koordinasi Dicatat', data.message);
+        koordinasiForm.kendala = '';
+        koordinasiForm.catatan_koordinasi = '';
+        koordinasiForm.tindak_lanjut = '';
+        koordinasiForm.pic = '';
+        koordinasiForm.batas_waktu = '';
+        await fetchAll();
+    } catch (error) {
+        toast.error('Gagal menyimpan koordinasi', error.response?.data?.message || 'Periksa kembali input Anda.');
+    } finally {
+        processing.value = false;
+    }
+}
+
+async function updateKoordinasiStatus(item, status) {
+    try {
+        const { data } = await api.put(`${props.apiPrefix}/koordinasi/${item.id}`, { status });
+        toast.success('Status Diperbarui', data.message);
+        await fetchAll();
+    } catch (error) {
+        toast.error('Gagal memperbarui status', error.response?.data?.message || 'Terjadi kesalahan.');
+    }
+}
+
+async function deleteKoordinasi(item) {
+    try {
+        const { data } = await api.delete(`${props.apiPrefix}/koordinasi/${item.id}`);
+        toast.success('Dihapus', data.message);
+        await fetchAll();
+    } catch (error) {
+        toast.error('Gagal menghapus', error.response?.data?.message || 'Terjadi kesalahan.');
+    }
+}
+
+onMounted(fetchAll);
+</script>
+
+<template>
+    <div class="space-y-5">
+        <!-- Top Year & Mode Controls -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div v-if="!hideTabs" class="flex flex-wrap gap-1.5">
+                <button
+                    type="button"
+                    @click="activeTab = 'intelligence'"
+                    :class="[
+                        'rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition',
+                        activeTab === 'intelligence' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
+                    ]"
+                >
+                    Data Intelligence Center (AI)
+                </button>
+                <button
+                    type="button"
+                    @click="activeTab = 'koordinasi'"
+                    :class="[
+                        'rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition',
+                        activeTab === 'koordinasi' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
+                    ]"
+                >
+                    Koordinasi &amp; Tindak Lanjut ({{ koordinasi?.summary?.total || 0 }})
+                </button>
+            </div>
+            <div v-else>
+                <p class="text-sm font-bold text-slate-900">
+                    {{ activeTab === 'intelligence' ? 'Data Intelligence Center (AI / LLM)' : 'Koordinasi & Tindak Lanjut' }}
+                </p>
+                <p class="text-xs text-slate-500">
+                    {{ activeTab === 'intelligence' ? 'Konsolidasi, sintesis AI, validasi manusia, hingga publikasi laporan resmi.' : 'Catat kendala pelaksanaan, PIC tindak lanjut, batas waktu, dan penyelesaian.' }}
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <select
+                    v-model.number="selectedYear"
+                    @change="fetchAll"
+                    class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:border-purple-700 focus:outline-none"
+                >
+                    <option v-for="y in years" :key="y" :value="y">TA {{ y }}</option>
+                </select>
+                <button
+                    type="button"
+                    @click="fetchAll"
+                    :disabled="loading"
+                    class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                    {{ loading ? 'Memuat...' : 'Segarkan' }}
+                </button>
+            </div>
+        </div>
+
+        <!-- TAB 1: DATA INTELLIGENCE CENTER -->
+        <template v-if="activeTab === 'intelligence'">
+            <!-- 4-Step Pipeline -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-purple-700">01. Data Consolidation</p>
+                    <p class="text-xs font-semibold text-slate-900 mt-1">Raw Data Terstruktur</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Renstra, NPHD, realisasi keuangan, fisik &amp; koordinasi.</p>
+                </div>
+                <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-purple-700">02. AI / LLM Processing</p>
+                    <p class="text-xs font-semibold text-slate-900 mt-1">Processed Data</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Analisis deviasi, efisiensi, sinergi, &amp; rekomendasi.</p>
+                </div>
+                <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-purple-700">03. Validation &amp; Review</p>
+                    <p class="text-xs font-semibold text-slate-900 mt-1">Verifikasi Manusia</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Pengelola memeriksa konsistensi angka &amp; bukti.</p>
+                </div>
+                <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-purple-700">04. Approved Outputs</p>
+                    <p class="text-xs font-semibold text-slate-900 mt-1">Approved Data</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Publikasi resmi ke Evaluasi &amp; Laporan Tahunan.</p>
+                </div>
+            </div>
+
+            <!-- Consolidated Metrics (Strict Separation: Keuangan vs Fisik) -->
+            <div v-if="intelligence?.consolidation" class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">
+                            Konsolidasi Data Terstruktur · TA {{ selectedYear }}
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            Prinsip: Persentase penyerapan keuangan dan capaian fisik dicatat terpisah sebagai sumber kebenaran angka.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input
+                            v-model="focusNote"
+                            type="text"
+                            placeholder="Fokus analisis tambahan (opsional)..."
+                            class="w-full sm:w-64 rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-purple-700 focus:outline-none"
+                        />
+                        <button
+                            type="button"
+                            @click="generateAnalysis"
+                            :disabled="processing"
+                            class="rounded-xl bg-purple-700 px-4 py-2 text-xs font-semibold text-white hover:bg-purple-800 disabled:opacity-60 transition"
+                        >
+                            {{ processing ? 'Memproses AI...' : 'Generate Analisis AI / LLM' }}
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+                    <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                        <span class="text-slate-500 block">Pagu NPHD</span>
+                        <span class="text-sm font-bold text-slate-900 tabular-nums mt-0.5 block">
+                            {{ formatRupiah(intelligence.consolidation.anggaran_pagu) }}
+                        </span>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                        <span class="text-slate-500 block">Serapan Keuangan</span>
+                        <span class="text-sm font-bold text-purple-700 tabular-nums mt-0.5 block">
+                            {{ intelligence.consolidation.serapan_persen }}% ({{ formatRupiah(intelligence.consolidation.anggaran_serapan) }})
+                        </span>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                        <span class="text-slate-500 block">Progres Fisik / Output</span>
+                        <span class="text-sm font-bold text-slate-900 tabular-nums mt-0.5 block">
+                            {{ intelligence.consolidation.progres_fisik_persen }}% ({{ intelligence.consolidation.kegiatan_selesai }}/{{ intelligence.consolidation.total_kegiatan }})
+                        </span>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                        <span class="text-slate-500 block">Deviasi (Keu vs Fisik)</span>
+                        <span class="text-sm font-bold text-slate-900 tabular-nums mt-0.5 block">
+                            {{ intelligence.consolidation.deviasi_keuangan_vs_fisik }} poin
+                        </span>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                        <span class="text-slate-500 block">Koordinasi Isu</span>
+                        <span class="text-sm font-bold text-slate-900 tabular-nums mt-0.5 block">
+                            {{ intelligence.consolidation.koordinasi?.terbuka || 0 }} terbuka · {{ intelligence.consolidation.koordinasi?.selesai || 0 }} selesai
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Drafts / Review / Approved Editor -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                        Riwayat Analisis ({{ intelligence?.reports?.length || 0 }})
+                    </h3>
+                    <div v-if="intelligence?.reports?.length" class="space-y-2">
+                        <button
+                            v-for="rep in intelligence.reports"
+                            :key="rep.id"
+                            type="button"
+                            @click="selectReport(rep)"
+                            class="w-full text-left rounded-xl border p-3 transition"
+                            :class="selectedReport?.id === rep.id ? 'border-purple-600 bg-purple-50/50' : 'border-slate-200 hover:bg-slate-50'"
+                        >
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-slate-900 truncate">{{ rep.judul }}</span>
+                                <span
+                                    class="rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase"
+                                    :class="reportStatusBadges[rep.status] || reportStatusBadges.draft"
+                                >
+                                    {{ rep.status }}
+                                </span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1">
+                                Engine: {{ rep.ai_provider }} · #{{ rep.id }}
+                            </p>
+                        </button>
+                    </div>
+                    <p v-else class="text-xs text-slate-500 py-4 text-center">
+                        Belum ada analisis untuk TA {{ selectedYear }}. Klik <strong>Generate Analisis AI / LLM</strong> untuk memulai.
+                    </p>
+                </div>
+
+                <div v-if="selectedReport" class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">{{ selectedReport.judul }}</h3>
+                            <p class="text-xs text-slate-500">
+                                Status: <strong class="uppercase">{{ selectedReport.status }}</strong>
+                                <span v-if="selectedReport.approver"> · Disetujui oleh {{ selectedReport.approver.name }}</span>
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                @click="saveReview"
+                                :disabled="processing"
+                                class="rounded-xl border border-purple-200 bg-purple-50 px-3.5 py-2 text-xs font-semibold text-purple-800 hover:bg-purple-100 disabled:opacity-60"
+                            >
+                                Simpan Review
+                            </button>
+                            <button
+                                type="button"
+                                @click="approveReport"
+                                :disabled="processing"
+                                class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-purple-700 disabled:opacity-60"
+                            >
+                                Setujui &amp; Publikasikan
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-3.5 text-xs">
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">1. Executive Summary</label>
+                            <textarea v-model="reportForm.executive_summary" rows="2" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-purple-700 focus:outline-none" />
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">2. Strategic Achievement</label>
+                                <textarea v-model="reportForm.strategic_achievement" rows="3" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-purple-700 focus:outline-none" />
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">3. Financial Performance</label>
+                                <textarea v-model="reportForm.financial_performance" rows="3" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-purple-700 focus:outline-none" />
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">4. Program Performance</label>
+                                <textarea v-model="reportForm.program_performance" rows="3" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-purple-700 focus:outline-none" />
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">5. Challenges &amp; Findings</label>
+                                <textarea v-model="reportForm.challenges_findings" rows="3" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-purple-700 focus:outline-none" />
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">6. Strategic Recommendations</label>
+                                <textarea v-model="reportForm.strategic_recommendations" rows="3" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-purple-700 focus:outline-none" />
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">7. Next Year Planning</label>
+                                <textarea v-model="reportForm.next_year_planning" rows="3" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-purple-700 focus:outline-none" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Catatan Validasi Pengelola / Pimpinan</label>
+                            <input v-model="reportForm.catatan_validasi" type="text" placeholder="Catatan hasil verifikasi angka dan bukti dukung..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-purple-700 focus:outline-none" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- TAB 2: KOORDINASI & TINDAK LANJUT -->
+        <template v-else>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <form @submit.prevent="submitKoordinasi" class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-3.5">
+                    <h3 class="text-sm font-bold text-slate-900">Catat Kendala &amp; Tindak Lanjut Baru</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Bidang</label>
+                            <select v-model="koordinasiForm.bidang_id" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                                <option value="">Umum / Lintas Bidang</option>
+                                <option v-for="b in koordinasi?.bidang_options || []" :key="b.id" :value="b.id">{{ b.kode }} · {{ b.nama }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Program Terkait</label>
+                            <select v-model="koordinasiForm.rencana_program_id" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                                <option value="">Pilih program (opsional)</option>
+                                <option v-for="p in filteredProgramsForKoordinasi" :key="p.id" :value="p.id">{{ p.nama_program }}</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Identifikasi Kendala *</label>
+                        <textarea v-model="koordinasiForm.kendala" rows="2" required placeholder="Jelaskan kendala pelaksanaan atau deviasi..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Penetapan Tindak Lanjut *</label>
+                        <textarea v-model="koordinasiForm.tindak_lanjut" rows="2" required placeholder="Langkah korektif atau koordinasi yang disepakati..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">PIC Penanggung Jawab *</label>
+                            <input v-model="koordinasiForm.pic" type="text" required placeholder="Nama PIC / Bidang" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Batas Waktu</label>
+                            <input v-model="koordinasiForm.batas_waktu" type="date" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                        </div>
+                    </div>
+                    <button
+                        type="submit"
+                        :disabled="processing"
+                        class="w-full rounded-xl bg-purple-700 py-2.5 text-xs font-semibold text-white hover:bg-purple-800 disabled:opacity-60 transition"
+                    >
+                        {{ processing ? 'Menyimpan...' : '+ Simpan Catatan Koordinasi' }}
+                    </button>
+                </form>
+
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-slate-900">Daftar Koordinasi &amp; Tindak Lanjut ({{ koordinasi?.items?.length || 0 }})</h3>
+                        <div class="flex gap-2 text-[11px] font-semibold">
+                            <span class="rounded-md bg-rose-50 text-rose-700 px-2 py-0.5">Terbuka: {{ koordinasi?.summary?.terbuka || 0 }}</span>
+                            <span class="rounded-md bg-amber-50 text-amber-800 px-2 py-0.5">Proses: {{ koordinasi?.summary?.dalam_proses || 0 }}</span>
+                            <span class="rounded-md bg-emerald-50 text-emerald-700 px-2 py-0.5">Selesai: {{ koordinasi?.summary?.selesai || 0 }}</span>
+                        </div>
+                    </div>
+
+                    <div v-if="koordinasi?.items?.length" class="space-y-3">
+                        <div v-for="item in koordinasi.items" :key="item.id" class="rounded-xl border border-slate-200/80 p-4 space-y-2">
+                            <div class="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                    <span class="rounded bg-slate-900 text-white px-2 py-0.5 text-[10px] font-bold mr-2">{{ item.bidang?.kode || 'UMUM' }}</span>
+                                    <span class="text-xs font-semibold text-slate-700">{{ item.program?.nama_program || 'Lintas Program' }}</span>
+                                </div>
+                                <span class="rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase" :class="koordinasiStatusBadges[item.status]">
+                                    {{ item.status.replace('_', ' ') }}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-900"><strong>Kendala:</strong> {{ item.kendala }}</p>
+                            <p class="text-xs text-slate-700"><strong>Tindak Lanjut:</strong> {{ item.tindak_lanjut }}</p>
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+                                <span>PIC: <strong>{{ item.pic }}</strong> · Batas: {{ item.batas_waktu || '-' }}</span>
+                                <div class="flex items-center gap-2">
+                                    <select
+                                        :value="item.status"
+                                        @change="(e) => updateKoordinasiStatus(item, e.target.value)"
+                                        class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium"
+                                    >
+                                        <option value="terbuka">Terbuka</option>
+                                        <option value="dalam_proses">Dalam Proses</option>
+                                        <option value="selesai">Selesai</option>
+                                    </select>
+                                    <button type="button" @click="deleteKoordinasi(item)" class="text-rose-600 hover:text-rose-700 font-medium">
+                                        Hapus
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <p v-else class="text-xs text-slate-500 text-center py-8">
+                        Belum ada catatan kendala/koordinasi pada TA {{ selectedYear }}.
+                    </p>
+                </div>
+            </div>
+        </template>
+    </div>
+</template>

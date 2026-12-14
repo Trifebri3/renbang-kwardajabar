@@ -4,16 +4,19 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Models\IntelligenceReport;
 use App\Models\Periode;
 use App\Models\RencanaProgram;
+use App\Services\DataIntelligenceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class EvaluasiLaporanController extends Controller
 {
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, DataIntelligenceService $intelligence): JsonResponse
     {
-        $activePeriode = Periode::query()->where('is_active', true)->first();
+        $activePeriode = Periode::query()->where('is_active', true)->first()
+            ?? Periode::query()->latest('id')->first();
         $availableYears = $activePeriode
             ? range($activePeriode->tahun_mulai, $activePeriode->tahun_selesai)
             : [2025, 2026, 2027, 2028, 2029, 2030];
@@ -24,17 +27,28 @@ class EvaluasiLaporanController extends Controller
         }
 
         $programs = RencanaProgram::query()
-            ->with('bidang:id,nama')
+            ->with(['bidang:id,nama', 'kegiatans'])
             ->when($activePeriode, fn ($q) => $q->where('periode_id', $activePeriode->id))
             ->where('tahun', $year)
             ->get();
+
+        $approvedReport = IntelligenceReport::query()
+            ->with(['reviewer:id,name', 'approver:id,name'])
+            ->when($activePeriode, fn ($q) => $q->where('periode_id', $activePeriode->id))
+            ->where('tahun', $year)
+            ->where('status', 'approved')
+            ->latest('approved_at')
+            ->first();
+
+        $consolidated = $approvedReport?->raw_snapshot ?? $intelligence->consolidate($activePeriode, $year);
 
         $reports = $programs->map(fn (RencanaProgram $p) => [
             'kode' => $p->kode,
             'judul' => $p->nama_program,
             'bidang' => $p->bidang?->nama ?? '-',
             'tanggal' => $p->updated_at?->format('d M Y') ?? '-',
-            'status' => $p->status === 'Telah Dilaksanakan' ? 'Terverifikasi' : 'Menunggu Review',
+            'progres' => $p->kegiatans->isNotEmpty() ? (int) round($p->kegiatans->avg('progres')) : 0,
+            'status' => in_array($p->status, ['Selesai', 'Telah Dilaksanakan'], true) ? 'Terverifikasi' : 'Menunggu Review',
         ])->values()->all();
 
         return response()->json([
@@ -42,11 +56,31 @@ class EvaluasiLaporanController extends Controller
             'tahun' => $year,
             'available_years' => $availableYears,
             'title' => "Evaluasi & Laporan {$year}",
-            'description' => 'Rekapitulasi evaluasi kinerja perencanaan, capaian indikator, dan laporan berkala.',
+            'description' => 'Organizational Performance Review: menyajikan hasil analisis tervalidasi dan laporan tahunan resmi.',
             'summary' => [
                 'total_laporan' => count($reports),
                 'terverifikasi' => count(array_filter($reports, fn (array $r) => $r['status'] === 'Terverifikasi')),
                 'menunggu_review' => count(array_filter($reports, fn (array $r) => $r['status'] === 'Menunggu Review')),
+            ],
+            'annual_review' => [
+                'is_approved' => (bool) $approvedReport,
+                'status' => $approvedReport ? 'Approved · Validated Data' : 'Menunggu Validasi Super Admin',
+                'approved_by' => $approvedReport?->approver?->name,
+                'approved_at' => $approvedReport?->approved_at?->format('d M Y H:i'),
+                'bidang_dievaluasi' => $consolidated['bidang_dengan_program'] ?? 0,
+                'program_dievaluasi' => $consolidated['total_program'] ?? 0,
+                'rata_rata_ketercapaian' => $consolidated['progres_fisik_persen'] ?? 0,
+                'penyerapan_anggaran' => $consolidated['serapan_persen'] ?? 0,
+                'components' => $approvedReport ? [
+                    'executive_summary' => $approvedReport->executive_summary,
+                    'strategic_achievement' => $approvedReport->strategic_achievement,
+                    'financial_performance' => $approvedReport->financial_performance,
+                    'program_performance' => $approvedReport->program_performance,
+                    'challenges_findings' => $approvedReport->challenges_findings,
+                    'strategic_recommendations' => $approvedReport->strategic_recommendations,
+                    'next_year_planning' => $approvedReport->next_year_planning,
+                    'cross_program_analysis' => $approvedReport->cross_program_analysis ?? [],
+                ] : null,
             ],
             'reports' => $reports,
         ]);

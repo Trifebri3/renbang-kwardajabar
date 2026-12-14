@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EvaluasiLaporanController;
+use App\Http\Controllers\Admin\KoordinasiController;
 use App\Http\Controllers\Admin\MonitoringController;
 use App\Http\Controllers\Admin\OperatorController;
 use App\Http\Controllers\Admin\PerencanaanController;
+use App\Http\Controllers\SuperAdmin\IntelligenceController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'role:admin,super_admin'])
@@ -33,4 +35,14 @@ Route::middleware(['auth:sanctum', 'role:admin,super_admin'])
         Route::get('/operator/template', [OperatorController::class, 'downloadTemplate'])->name('operator.template');
         Route::get('/operator/export', [OperatorController::class, 'exportExcel'])->name('operator.export');
         Route::post('/operator/import', [OperatorController::class, 'importExcel'])->name('operator.import');
+
+        Route::get('/koordinasi', [KoordinasiController::class, 'index'])->name('koordinasi.index');
+        Route::post('/koordinasi', [KoordinasiController::class, 'store'])->name('koordinasi.store');
+        Route::put('/koordinasi/{koordinasi}', [KoordinasiController::class, 'update'])->name('koordinasi.update');
+        Route::delete('/koordinasi/{koordinasi}', [KoordinasiController::class, 'destroy'])->name('koordinasi.destroy');
+
+        Route::get('/intelligence', [IntelligenceController::class, 'index'])->name('intelligence.index');
+        Route::post('/intelligence/generate', [IntelligenceController::class, 'generate'])->name('intelligence.generate');
+        Route::put('/intelligence/{report}', [IntelligenceController::class, 'update'])->name('intelligence.update');
+        Route::post('/intelligence/{report}/approve', [IntelligenceController::class, 'approve'])->name('intelligence.approve');
     });
