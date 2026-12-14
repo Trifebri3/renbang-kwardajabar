@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EvaluasiLaporanController;
 use App\Http\Controllers\Admin\MonitoringController;
+use App\Http\Controllers\Admin\OperatorController;
 use App\Http\Controllers\Admin\PerencanaanController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,4 +25,5 @@ Route::middleware(['auth:sanctum', 'role:admin,super_admin'])
         Route::delete('/perencanaan/kegiatan/{kegiatan}', [PerencanaanController::class, 'destroyKegiatan'])->name('perencanaan.kegiatan.destroy');
 
         Route::get('/evaluasi-laporan', EvaluasiLaporanController::class)->name('evaluasi-laporan');
+        Route::get('/operator', OperatorController::class)->name('operator');
     });

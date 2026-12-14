@@ -96,6 +96,7 @@ class MultiRoleAccessTest extends TestCase
         $this->actingAs($superAdmin)->getJson('/api/admin/monitoring')->assertOk();
         $this->actingAs($superAdmin)->getJson('/api/admin/perencanaan')->assertOk();
         $this->actingAs($superAdmin)->getJson('/api/admin/evaluasi-laporan')->assertOk();
+        $this->actingAs($superAdmin)->getJson('/api/admin/operator')->assertOk();
 
         $this->actingAs($admin)
             ->getJson('/api/admin/monitoring')
