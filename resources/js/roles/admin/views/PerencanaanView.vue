@@ -739,14 +739,14 @@ onMounted(() => fetchPerencanaan(false));
                             type="button"
                             @click="excelInput?.click()"
                             :disabled="saving"
-                            class="rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60 transition"
+                            class="rounded-xl border border-purple-200 bg-purple-50 px-3 py-2 text-xs font-semibold text-purple-800 hover:bg-purple-100 disabled:opacity-60 transition"
                         >
                             Import Excel
                         </button>
                         <button
                             type="button"
                             @click="exportExcel('filtered')"
-                            class="rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 transition"
+                            class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
                         >
                             Export Filter
                         </button>
@@ -760,7 +760,7 @@ onMounted(() => fetchPerencanaan(false));
                         <button
                             type="button"
                             @click="openCreateProgramModal"
-                            class="rounded-xl bg-purple-600 px-4 py-2 text-xs font-semibold text-white hover:bg-purple-700 transition"
+                            class="rounded-xl bg-purple-700 px-4 py-2 text-xs font-semibold text-white hover:bg-purple-800 transition"
                         >
                             + Tambah Program Baru
                         </button>
@@ -780,7 +780,12 @@ onMounted(() => fetchPerencanaan(false));
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-sm">
-                            <tr v-for="item in perencanaan.items" :key="item.kode" class="hover:bg-slate-50/70 transition align-top">
+                            <tr
+                                v-for="item in perencanaan.items"
+                                :key="item.kode"
+                                @click="openProgramDetail(item)"
+                                class="hover:bg-purple-50/40 transition align-top cursor-pointer group"
+                            >
                                 <td class="py-4 px-6 whitespace-nowrap">
                                     <p class="font-semibold text-slate-900">{{ item.bidang }}</p>
                                     <p class="text-xs text-slate-400 mt-0.5">{{ item.periode }}</p>
@@ -789,9 +794,14 @@ onMounted(() => fetchPerencanaan(false));
                                     {{ item.penanggung_jawab }}
                                 </td>
                                 <td class="py-4 px-4 max-w-md">
-                                    <p class="font-semibold text-slate-900 leading-snug">{{ item.nama_rencana }}</p>
+                                    <p class="font-semibold text-slate-900 group-hover:text-purple-700 transition leading-snug">
+                                        {{ item.nama_rencana }}
+                                    </p>
                                     <p class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
                                         {{ item.latar_belakang }}
+                                    </p>
+                                    <p class="text-[11px] font-semibold text-purple-700 mt-1.5 tabular-nums">
+                                        NPHD: {{ formatRupiah(item.bantuan_nphd) }}
                                     </p>
                                 </td>
                                 <td class="py-4 px-4 text-center font-semibold text-slate-900 tabular-nums whitespace-nowrap">
@@ -808,10 +818,14 @@ onMounted(() => fetchPerencanaan(false));
                                 <td class="py-4 px-6 text-right whitespace-nowrap">
                                     <button
                                         type="button"
-                                        @click="openProgramDetail(item)"
-                                        class="rounded-lg bg-purple-50 text-purple-700 border border-purple-200 px-3 py-1.5 text-xs font-semibold hover:bg-purple-100 transition"
+                                        @click.stop="openProgramDetail(item)"
+                                        class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 text-white px-3.5 py-2 text-xs font-semibold hover:bg-purple-700 transition shadow-2xs"
                                     >
-                                        Kelola
+                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                        <span>Lihat Detail</span>
                                     </button>
                                 </td>
                             </tr>
