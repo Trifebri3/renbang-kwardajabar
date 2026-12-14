@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import api from '@/lib/axios';
+import { useGuideStore } from '@/stores/guide';
 import { useToastStore } from '@/stores/toast';
 
 const props = defineProps({
@@ -12,6 +13,7 @@ const props = defineProps({
 });
 
 const router = useRouter();
+const guide = useGuideStore();
 const toast = useToastStore();
 
 const activeTab = ref('features'); // 'features' | 'sop' | 'presentation'
@@ -672,6 +674,51 @@ onBeforeUnmount(() => {
                         {{ tab.label }}
                     </button>
                 </div>
+            </div>
+        </div>
+
+        <!-- Interactive Mode Launchers -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl border border-emerald-200 p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <span class="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                        Interaktif di Semua Halaman
+                    </span>
+                    <h2 class="text-sm font-bold text-slate-900 mt-1">Mode Panduan Kursor + Suara</h2>
+                    <p class="text-xs text-slate-600 mt-0.5">
+                        Aktifkan lalu arahkan kursor ke menu, grafik/chart, tabel, atau tombol mana saja di seluruh aplikasi untuk melihat dan mendengar penjelasannya secara langsung.
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    data-guide-ignore="true"
+                    @click="guide.toggleHoverGuide()"
+                    class="shrink-0 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-sm transition"
+                    :class="guide.hoverGuideEnabled ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'"
+                >
+                    {{ guide.hoverGuideEnabled ? 'Matikan Panduan Kursor' : 'Aktifkan Panduan Kursor' }}
+                </button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-indigo-200 p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <span class="inline-flex rounded-full bg-indigo-100 px-2.5 py-0.5 text-[10px] font-bold text-indigo-800">
+                        Live Walkthrough Lintas Halaman
+                    </span>
+                    <h2 class="text-sm font-bold text-slate-900 mt-1">Auto-Jelajah Semua Fitur + Suara</h2>
+                    <p class="text-xs text-slate-600 mt-0.5">
+                        Sistem otomatis berpindah dari Dashboard, Renstra, Bidang, Perencanaan, Monitoring, Operator, Data Intelligence, hingga Kwarcab sambil membacakan narasi suara.
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    data-guide-ignore="true"
+                    @click="guide.tourActive ? guide.stopTour() : guide.startTour(router, props.mode)"
+                    class="shrink-0 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-sm transition"
+                    :class="guide.tourActive ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600 hover:bg-indigo-700'"
+                >
+                    {{ guide.tourActive ? 'Hentikan Auto-Jelajah' : 'Mulai Auto-Jelajah Fitur' }}
+                </button>
             </div>
         </div>
 

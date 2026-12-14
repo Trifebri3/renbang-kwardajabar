@@ -1,5 +1,6 @@
 <script setup>
 import { useRouter } from 'vue-router';
+import GlobalGuideOverlay from '@/components/GlobalGuideOverlay.vue';
 import ToastContainer from '@/components/ToastContainer.vue';
 import { getRoleDashboardPath } from '@/roles';
 import { useAuthStore } from '@/stores/auth';
@@ -41,5 +42,6 @@ async function handleLeaveImpersonation() {
     </div>
 
     <ToastContainer />
+    <GlobalGuideOverlay />
     <RouterView />
 </template>

@@ -3,9 +3,11 @@ import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import { useAuthStore } from '@/stores/auth';
+import { useGuideStore } from '@/stores/guide';
 import { useToastStore } from '@/stores/toast';
 
 const auth = useAuthStore();
+const guide = useGuideStore();
 const toast = useToastStore();
 const route = useRoute();
 const router = useRouter();
@@ -231,6 +233,28 @@ async function handleLogout() {
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">
+                    <button
+                        type="button"
+                        data-guide-ignore="true"
+                        @click="guide.toggleHoverGuide()"
+                        title="Aktifkan/Matikan Panduan Kursor (sorot menu/chart untuk penjelasan & suara)"
+                        class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition"
+                        :class="guide.hoverGuideEnabled ? 'border-emerald-500 bg-emerald-600 text-white shadow-xs' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'"
+                    >
+                        <span class="hidden md:inline">{{ guide.hoverGuideEnabled ? 'Panduan Kursor: ON' : 'Panduan Kursor' }}</span>
+                        <span class="md:hidden">Panduan</span>
+                    </button>
+                    <button
+                        type="button"
+                        data-guide-ignore="true"
+                        @click="guide.tourActive ? guide.stopTour() : guide.startTour(router, isSuperAdmin ? 'super_admin' : 'admin')"
+                        title="Jalankan Auto-Jelajah semua fitur RENBANG dengan narasi suara"
+                        class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition"
+                        :class="guide.tourActive ? 'border-rose-500 bg-rose-600 text-white' : 'border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100'"
+                    >
+                        <span class="hidden md:inline">{{ guide.tourActive ? 'Hentikan Tur' : 'Auto-Jelajah' }}</span>
+                        <span class="md:hidden">{{ guide.tourActive ? 'Stop' : 'Tur' }}</span>
+                    </button>
                     <button
                         type="button"
                         @click="switchToOperator"
