@@ -24,672 +24,542 @@ class Nphd2026Seeder extends Seeder
             ->get()
             ->keyBy('kode');
 
-        // Hapus data 2026 sebelumnya agar idempotent dan bersih sesuai Sinkronisasi Final Review NPHD 2026 SK 222
         RencanaProgram::query()
             ->where('periode_id', $periode->id)
             ->where('tahun', 2026)
             ->delete();
 
-        $sumberDana = 'NPHD / Hibah Pemerintah (SK 222/2025 - TA 2026)';
+        $sumberDana = 'NPHD / Hibah Pemerintah (Final Review 2026 - SK 222/2025)';
 
-        $programs = array (
-  0 => 
-  array (
-    'kode' => 'NPHD-I-ORGANISASI',
-    'bidang_kode' => 'ORG',
-    'nama_program' => 'I. ORGANISASI',
-    'latar_belakang' => 'Program kerja Bidang Organisasi dan Kelembagaan bersumber dari NPHD TA 2026: Peringatan Hari Pramuka di Wilayah Bandung Raya, Rapat Kerja Daerah yang telah dilaksanakan, Pemberian Tanda Penghargaan Gerakan Pramuka, Pembekalan Pengurus Kwarda baru (Outbond 1 hari, Juni/Juli 2026), serta fokus pencapaian target Pramuka tergiat se-Indonesia.',
-    'penanggung_jawab' => 'Baim Setiawan / Tatan Munandar, S.Pd., M.M. / Nanang Permana, MH.',
-    'kegiatans' => 
-    array (
-      0 => 
-      array (
-        'nama_kegiatan' => 'A. Peringatan Hari Pramuka',
-        'waktu' => 'September 2026',
-        'lokasi' => 'Gedung Pakuan Rumah Dinas Gubernur (Bandung Raya)',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Peserta Didik, Anggota Dewasa & Masyarakat (3.000 Orang)',
-        'nominal' => 180000000,
-        'catatan_belanja' => 'PJ: Baim Setiawan | Review: Peringatan Hari Pramuka di Wilayah Bandung Raya.',
-      ),
-      1 => 
-      array (
-        'nama_kegiatan' => 'B. Rapat Kerja Daerah',
-        'waktu' => '21 Mei 2026',
-        'lokasi' => 'Sekretariat Kwartir Daerah Jawa Barat',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Andalan, Unsur Pimpinan, DKC (399 Orang)',
-        'nominal' => 100000000,
-        'catatan_belanja' => 'PJ: Tatan Munandar, S.Pd., M.M. | Review: Rapat Kerja Daerah yang telah dilaksanakan.',
-      ),
-      2 => 
-      array (
-        'nama_kegiatan' => 'C. Tanda Penghargaan Gerakan Pramuka',
-        'waktu' => 'Januari s.d Agustus 2026',
-        'lokasi' => 'Kwartir Daerah dan Kwartir Nasional',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Anggota Muda, Anggota Dewasa (1.000 Orang)',
-        'nominal' => 150000000,
-        'catatan_belanja' => 'PJ: Nanang Permana, MH. | Review: Pemberian tanda penghargaan Gerakan Pramuka.',
-      ),
-      3 => 
-      array (
-        'nama_kegiatan' => 'D. Kegiatan Pembekalan Pengurus Kwarda Masa Bakti 2025-2030',
-        'waktu' => 'Juni / Juli 2026 (1 Hari)',
-        'lokasi' => 'Wilayah Bandung Raya (Outbond)',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Pengurus Kwarda Masa Bakti 2025–2030',
-        'nominal' => 49997500,
-        'catatan_belanja' => 'Review: Pembekalan Pengurus Kwarda baru (Outbond) selama 1 hari antara bulan Juni/Juli menjadi atensi penting.',
-      ),
-    ),
-  ),
-  1 => 
-  array (
-    'kode' => 'NPHD-II-PUSLITBANGDA',
-    'bidang_kode' => 'ORG',
-    'nama_program' => 'II. PUSLITBANGDA (Ex-Officio Bid. 1)',
-    'latar_belakang' => 'Program kerja Pusat Penelitian dan Pengembangan Daerah (Puslitbangda): penguatan akreditasi gugusdepan dengan bimtek asesor, pengembangan lembaga penelitian kwartir, serta sinergi dengan Legislator Jabar.',
-    'penanggung_jawab' => 'Kak Yomanius Untung (Kapuslitbangda)',
-    'kegiatans' => 
-    array (
-      0 => 
-      array (
-        'nama_kegiatan' => 'A. Kelembagaan Kwartir dan Gugus Depan melalui Akreditasi Gugusdepan',
-        'waktu' => 'Juni - Agustus 2026',
-        'lokasi' => 'Persiapan di Bandung, Pelaksanaan Bimtek (TBA)',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Persiapan 40 orang & Bimtek 165 orang',
-        'nominal' => 200000000,
-        'catatan_belanja' => '1. Persiapan Tim Penguji Asesor; 2. Penyusunan Instrumen Seleksi; 3. Pelaksanaan Seleksi Calon Asesor; 4. Bimtek Asesor Akreditasi Gudep.',
-      ),
-      1 => 
-      array (
-        'nama_kegiatan' => 'B. Pengembangan Penelitian Kwartir (Akselerasi & Monev Akreditasi)',
-        'waktu' => 'Agustus 2026',
-        'lokasi' => 'Jakarta dan Kwarcab di Jawa Barat',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => '20 orang (Puslitbangda/Staf) & 85 orang Monev (Puslitbangcab se-Jabar)',
-        'nominal' => 75000000,
-        'catatan_belanja' => '1. Akselerasi Program Puslitbangda dengan Puslitbangnas; 2. Monitoring dan Evaluasi Akreditasi Gugusdepan.',
-      ),
-      2 => 
-      array (
-        'nama_kegiatan' => 'C. Pengembangan Lembaga Penelitian Kwartir',
-        'waktu' => 'September 2026',
-        'lokasi' => 'Persiapan (Bandung) dan Pelaksanaan (TBA)',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => '30 orang panitia (persiapan) & 150 orang pelaksanaan',
-        'nominal' => 140000000,
-        'catatan_belanja' => 'Pengembangan Lembaga Penelitian Kwartir & koordinasi sinergi dengan Legislator di Jawa Barat.',
-      ),
-    ),
-  ),
-  2 => 
-  array (
-    'kode' => 'NPHD-III-PERENCANAAN-DAN-',
-    'bidang_kode' => 'RENBANG',
-    'nama_program' => 'III. PERENCANAAN DAN PENGEMBANGAN',
-    'latar_belakang' => 'Program kerja Bidang Perencanaan dan Pengembangan bersumber dari NPHD Tahun Anggaran 2026 (Sinkronisasi SK 222/2025).',
-    'penanggung_jawab' => '-',
-    'kegiatans' => 
-    array (
-      0 => 
-      array (
-        'nama_kegiatan' => 'A. Perencanaan dan Pengembangan Program Kwarda',
-        'waktu' => '-',
-        'lokasi' => '-',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => '-',
-        'nominal' => 50000000,
-        'catatan_belanja' => 'Padanan Review: Belum tercantum di Final Review lama',
-      ),
-      1 => 
-      array (
-        'nama_kegiatan' => 'B. Evaluasi Program Kerja Kwarda Jawa Barat Tahun 2025-2030',
-        'waktu' => '-',
-        'lokasi' => '-',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => '-',
-        'nominal' => 50000000,
-        'catatan_belanja' => 'Padanan Review: Belum tercantum di Final Review lama',
-      ),
-    ),
-  ),
-  3 => 
-  array (
-    'kode' => 'NPHD-IV-PEMBINAAN-ANGGOTA',
-    'bidang_kode' => 'BINAMUDA',
-    'nama_program' => 'IV. PEMBINAAN ANGGOTA MUDA',
-    'latar_belakang' => 'Program kerja Bidang Pembinaan Anggota Muda bersumber dari NPHD Tahun Anggaran 2026 (Sinkronisasi SK 222/2025).',
-    'penanggung_jawab' => 'H.R. Yana Suryatna, S.Ip., M.Si.',
-    'kegiatans' => 
-    array (
-      0 => 
-      array (
-        'nama_kegiatan' => 'A. Kursus Pengelola Dewan Kerja (Program Penguatan SDM Dewan Kerja)',
-        'waktu' => 'Minggu Ke-1 Bulan Juli,',
-        'lokasi' => 'Sukabumi,',
-        'wilayah' => 'Kabupaten Sukabumi',
-        'peserta' => '85 Orang,',
-        'nominal' => 50000000,
-        'catatan_belanja' => 'Padanan Review: Bid. 3 (lama): 1. Kursus Pengelola Dewan Kerja',
-      ),
-      1 => 
-      array (
-        'nama_kegiatan' => 'B. Pendidikan dan Pelatihan Instruktur Muda / PPIM (Program Penguatan SDM Dewan Kerja)',
-        'waktu' => 'Minggu Ke-4 Bulan September,',
-        'lokasi' => 'Buper Kiarapayung, 3.Kwarda Jabar, 4.Buperta Cibubur, 5.Kwarda Jabar',
-        'wilayah' => 'Kabupaten Sumedang',
-        'peserta' => '108 Orang,',
-        'nominal' => 50000000,
-        'catatan_belanja' => 'Padanan Review: Bid. 3 (lama): 2. Diklat Instruktur Muda (PPIM)',
-      ),
-      2 => 
-      array (
-        'nama_kegiatan' => 'C. Sidang Paripurna Daerah 2026 (Program Kepramukaan Penegak & Pandega)',
-        'waktu' => '16 Mei, 4.13-21 Agustus,',
-        'lokasi' => '1. Sukabumi, 2. Buper Kiarapayung, 3.Kwarda Jabar, 4.Buperta Cibubur, 5.Kwarda Jabar',
-        'wilayah' => 'Kabupaten Sumedang',
-        'peserta' => '75 Orang, 4.12 Orang, 5.15 Orang.',
-        'nominal' => 25000000,
-        'catatan_belanja' => 'Padanan Review: Bid. 3 (lama): 3. Sidang Paripurna Daerah 2026',
-      ),
-    ),
-  ),
-  4 => 
-  array (
-    'kode' => 'NPHD-XVI-PARTISIPASI',
-    'bidang_kode' => 'BINAMUDA',
-    'nama_program' => 'XVI. PARTISIPASI',
-    'latar_belakang' => 'Program kerja Bidang Pembinaan Anggota Muda bersumber dari NPHD Tahun Anggaran 2026 (Sinkronisasi SK 222/2025).',
-    'penanggung_jawab' => 'H.R. Yana Suryatna, S.Ip., M.Si.',
-    'kegiatans' => 
-    array (
-      0 => 
-      array (
-        'nama_kegiatan' => 'A. Jambore Nasional',
-        'waktu' => 'Minggu Ke-1 Bulan Juli,',
-        'lokasi' => 'Sukabumi,',
-        'wilayah' => 'Kabupaten Sukabumi',
-        'peserta' => '85 Orang,',
-        'nominal' => 50000000,
-        'catatan_belanja' => 'Padanan Review: Bid. 3 (lama): 4. Jambore Nasional Kontingen Jabar',
-      ),
-      1 => 
-      array (
-        'nama_kegiatan' => 'B. Program Partisipasi Pada Kegiatan Nasional Lainnya (JOTA dan JOTI)',
-        'waktu' => 'Minggu Ke-4 Bulan September,',
-        'lokasi' => 'Buper Kiarapayung, 3.Kwarda Jabar, 4.Buperta Cibubur, 5.Kwarda Jabar',
-        'wilayah' => 'Kabupaten Sumedang',
-        'peserta' => '108 Orang,',
-        'nominal' => 10000000,
-        'catatan_belanja' => 'Padanan Review: Bid. 3 (lama): 5. JOTA & JOTI 2026',
-      ),
-    ),
-  ),
-  5 => 
-  array (
-    'kode' => 'NPHD-V-PEMBINAAN-ANGGOTA-',
-    'bidang_kode' => 'BINAWASA',
-    'nama_program' => 'V. PEMBINAAN ANGGOTA DEWASA',
-    'latar_belakang' => 'Program kerja Bidang Pembinaan Anggota Dewasa bersumber dari NPHD Tahun Anggaran 2026 (Sinkronisasi SK 222/2025).',
-    'penanggung_jawab' => 'Wakabinawasa, Ketua Pelaksana : A. Penyegaran : Kak Firman Oktora, B. Penguatan : Kak Ari, C. Bimbel : Kak Firman Okt...',
-    'kegiatans' => 
-    array (
-      0 => 
-      array (
-        'nama_kegiatan' => 'A. Kegiatan Penyegaran Pelatih',
-        'waktu' => 'A : 13-15 Juni 2026, B. 19-22 Juni 2026, C. 20-24 Juni 2026, D. 21 - 25 Oktob...',
-        'lokasi' => 'A. Sekretariat - Bandung, B. Buper Jatinagor, C. Sekretariat - Bandung, D. Buper Jatinangor, E. Buper Jatinangor',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Kegiatan A : Binawasa, Pusdiklatda, perwakilan tiap BIdang : 20 Orang, kegiat...',
-        'nominal' => 50824800,
-        'catatan_belanja' => 'Padanan Review: Bid. 4 (lama): A. Penyegaran Pelatih Pancawaluya',
-      ),
-      1 => 
-      array (
-        'nama_kegiatan' => 'B. Program Penguatan dan Pengembangan Lembaga Pendidikan (Kursus Pengelolaan Diklat)',
-        'waktu' => 'A : 13-15 Juni 2026, B. 19-22 Juni 2026, C. 20-24 Juni 2026, D. 21 - 25 Oktob...',
-        'lokasi' => 'A. Sekretariat - Bandung, B. Buper Jatinagor, C. Sekretariat - Bandung, D. Buper Jatinangor, E. Buper Jatinangor',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Kegiatan A : Binawasa, Pusdiklatda, perwakilan tiap BIdang : 20 Orang, kegiat...',
-        'nominal' => 100000000,
-        'catatan_belanja' => 'Padanan Review: Bid. 4 (lama): B. Penguatan Lemdik PUP Pancawaluya',
-      ),
-      2 => 
-      array (
-        'nama_kegiatan' => 'C. Kursus (Bimbel) Calon Peserta Beasiswa Garuda Sarjana',
-        'waktu' => 'A : 13-15 Juni 2026, B. 19-22 Juni 2026, C. 20-24 Juni 2026, D. 21 - 25 Oktob...',
-        'lokasi' => 'A. Sekretariat - Bandung, B. Buper Jatinagor, C. Sekretariat - Bandung, D. Buper Jatinangor, E. Buper Jatinangor',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Kegiatan A : Binawasa, Pusdiklatda, perwakilan tiap BIdang : 20 Orang, kegiat...',
-        'nominal' => 100000000,
-        'catatan_belanja' => 'Padanan Review: Bid. 4 (lama): C. Bimbel Beasiswa Garuda Sarjana',
-      ),
-      3 => 
-      array (
-        'nama_kegiatan' => 'D. Program Pengembangan Anggota Dewasa Satuan Karya Pramuka',
-        'waktu' => 'A : 13-15 Juni 2026, B. 19-22 Juni 2026, C. 20-24 Juni 2026, D. 21 - 25 Oktob...',
-        'lokasi' => 'A. Sekretariat - Bandung, B. Buper Jatinagor, C. Sekretariat - Bandung, D. Buper Jatinangor, E. Buper Jatinangor',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Kegiatan A : Binawasa, Pusdiklatda, perwakilan tiap BIdang : 20 Orang, kegiat...',
-        'nominal' => 49175000,
-        'catatan_belanja' => 'Padanan Review: Bid. 4 (lama): D. Pengembangan Anggota Dewasa Saka',
-      ),
-      4 => 
-      array (
-        'nama_kegiatan' => 'E. Gelang Ajar Pembina Pramuka Pancawaluya Ngajatidiri',
-        'waktu' => 'A : 13-15 Juni 2026, B. 19-22 Juni 2026, C. 20-24 Juni 2026, D. 21 - 25 Oktob...',
-        'lokasi' => 'A. Sekretariat - Bandung, B. Buper Jatinagor, C. Sekretariat - Bandung, D. Buper Jatinangor, E. Buper Jatinangor',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Kegiatan A : Binawasa, Pusdiklatda, perwakilan tiap BIdang : 20 Orang, kegiat...',
-        'nominal' => 50000000,
-        'catatan_belanja' => 'Padanan Review: Bid. 4 (lama): E. Gelang Ajar Pembina Pramuka',
-      ),
-    ),
-  ),
-  6 => 
-  array (
-    'kode' => 'NPHD-VI-KERJASAMA-DAN-KEM',
-    'bidang_kode' => 'KERMA',
-    'nama_program' => 'VI. KERJASAMA DAN KEMITRAAN',
-    'latar_belakang' => 'Program kerja Bidang Kerjasama dan Kemitraan bersumber dari NPHD Tahun Anggaran 2026 (Sinkronisasi SK 222/2025).',
-    'penanggung_jawab' => 'Sekretaris Bidang/Kak Embun Pragnyamartha',
-    'kegiatans' => 
-    array (
-      0 => 
-      array (
-        'nama_kegiatan' => 'A. Program Evaluasi dan Peningkatan Kerjasama',
-        'waktu' => 'Oktober Minggu ke 3 |||',
-        'lokasi' => 'Bogor |||',
-        'wilayah' => 'Kabupaten Bogor',
-        'peserta' => 'Mitra Kwarda Jabar sebanyak 60 Peserta |||',
-        'nominal' => 67075000,
-        'catatan_belanja' => 'Padanan Review: Bid. 5 (lama): 1. Evaluasi & Peningkatan Kerjasama (67,1jt)',
-      ),
-      1 => 
-      array (
-        'nama_kegiatan' => 'B. Program Kerjasama',
-        'waktu' => '1 Juni s.d. 30 Juni |||',
-        'lokasi' => 'Kwarda Jabar |||',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Siswa kelas 12 Berprestasi Pramuka target 500 orang |||',
-        'nominal' => 18975000,
-        'catatan_belanja' => 'Padanan Review: Bid. 5 (lama): 2. Verifikasi Japres Pramuka',
-      ),
-      2 => 
-      array (
-        'nama_kegiatan' => 'C. Kegiatan Kerjasama Langsung',
-        'waktu' => 'Menyesuaikan Pihak Mitra',
-        'lokasi' => 'Tersebar se Jawa Barat',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Mitra Baru Kwarda Target 5 Kampus dan 2 Pihak Swasta',
-        'nominal' => 13950000,
-        'catatan_belanja' => 'Padanan Review: Bid. 5 (lama): 3. Penjajagan Mitra Baru (13,925jt)',
-      ),
-    ),
-  ),
-  7 => 
-  array (
-    'kode' => 'NPHD-VII-PENGABDIAN-MASYA',
-    'bidang_kode' => 'ABDIMAS',
-    'nama_program' => 'VII. PENGABDIAN MASYARAKAT',
-    'latar_belakang' => 'Program kerja Bidang Pengabdian Masyarakat, Tanggap Bencana dan Lingkungan Hidup bersumber dari NPHD Tahun Anggaran 2026 (Sinkronisasi SK 222/2025).',
-    'penanggung_jawab' => 'Sekretaris Bidang/ Anne Hermadianne Adnan, S.Sos., M.A.',
-    'kegiatans' => 
-    array (
-      0 => 
-      array (
-        'nama_kegiatan' => 'A. Program Bantuan Sosial Kemasyarakatan (Lele 184,621jt, Domba 287,4942jt, Ayam & Bibit Sayur/Buah 350,8337jt, Monitoring 50,6393jt)',
-        'waktu' => 'Budidaya Lele di Kolam Terpal bagi anggota Pramuka di 11 Kabupaten/Kota yaitu...',
-        'lokasi' => 'Kegiatan Gerakan Menanam dan Beternak bersama Insan Pramuka (GEMBBIRA) Kabupaten Bandung Barat, Kab Bandung, Kab Tasik, Kab Ciamis, Kab B...',
-        'wilayah' => 'Kabupaten Bandung Barat',
-        'peserta' => 'Kegiatan Gerakan Menanam dan Beternak bersama Insan Pramuka (GEMBBIRA) 110 Or...',
-        'nominal' => 873588200,
-        'catatan_belanja' => 'Padanan Review: Bid. 13 (lama): Program Bansos / GEMBBIRA (~890jt)',
-      ),
-      1 => 
-      array (
-        'nama_kegiatan' => 'B. Program Penguatan Aksi Pramuka Peduli (Baksos Terpadu 68,189jt, Lingkungan/GAUL 104,2119jt, Kesehatan 46,8777jt)',
-        'waktu' => 'Kegiatan Gerakan Menanam dan Beternak bersama Insan Pramuka (GEMBBIRA) meilpu...',
-        'lokasi' => 'Kegiatan Gerakan Menanam dan Beternak bersama Insan Pramuka (GEMBBIRA) Kabupaten Bandung Barat, Kab Bandung, Kab Tasik, Kab Ciamis, Kab B...',
-        'wilayah' => 'Kabupaten Bandung Barat',
-        'peserta' => 'Kegiatan Gerakan Menanam dan Beternak bersama Insan Pramuka (GEMBBIRA) 110 Or...',
-        'nominal' => 219278600,
-        'catatan_belanja' => 'Padanan Review: Bid. 13 (lama): Program Aksi Pramuka Peduli (~210jt)',
-      ),
-      2 => 
-      array (
-        'nama_kegiatan' => 'C. Program Tanggap Bencana Tahun 2026 (PRB, Sekolah Aman, Desa Siaga, Rescue Dasar, Pendataan, Pengadaan Rescue, Tanggap Darurat)',
-        'waktu' => 'Kegiatan Gerakan Menanam dan Beternak bersama Insan Pramuka (GEMBBIRA) meilpu...',
-        'lokasi' => 'Kegiatan Gerakan Menanam dan Beternak bersama Insan Pramuka (GEMBBIRA) Kabupaten Bandung Barat, Kab Bandung, Kab Tasik, Kab Ciamis, Kab B...',
-        'wilayah' => 'Kabupaten Bandung Barat',
-        'peserta' => 'Kegiatan Gerakan Menanam dan Beternak bersama Insan Pramuka (GEMBBIRA) 110 Or...',
-        'nominal' => 257133200,
-        'catatan_belanja' => 'Padanan Review: Bid. 13 (lama): Program Tanggap Darurat / SIGAP (~250jt)',
-      ),
-    ),
-  ),
-  8 => 
-  array (
-    'kode' => 'NPHD-VIII-KEHUMASAN',
-    'bidang_kode' => 'HUMASDIG',
-    'nama_program' => 'VIII. KEHUMASAN',
-    'latar_belakang' => 'Program kerja Bidang Kehumasan, Komunikasi dan Digital bersumber dari NPHD Tahun Anggaran 2026 (Sinkronisasi SK 222/2025).',
-    'penanggung_jawab' => 'Irfan Paturohman (Andalan Komdigi/Kapusdatin)',
-    'kegiatans' => 
-    array (
-      0 => 
-      array (
-        'nama_kegiatan' => 'A. Membangun Citra Gerakan Pramuka (Pramuka Bicara 50jt, Pramuka Bercerita 50jt, Media Gathering 27,7jt, Press Release 24,375jt, Update Medsos 12,5jt, Alat Humas 37,5jt)',
-        'waktu' => 'Media Gathering : Desember 2026, Release : situasional Agustus - Desember 202...',
-        'lokasi' => 'Bandung, Wilayah di Jawa Barat yang membutuhkan pendampingan, Bandung, Bogor / Bandung, Bandung',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => '42 orang, Admin Medsos Kwarcab se-Jawa Barat, Perwakilan Kwarcab @3org + Kwar...',
-        'nominal' => 202075000,
-        'catatan_belanja' => 'Padanan Review: Bid. 6 (lama): Media Gathering, Update Medsos, Pramuka Bicara',
-      ),
-      1 => 
-      array (
-        'nama_kegiatan' => 'B. Penguatan Kehumasan Gerakan Pramuka Jawa Barat',
-        'waktu' => 'Media Gathering : Desember 2026, Release : situasional Agustus - Desember 202...',
-        'lokasi' => 'Bandung, Wilayah di Jawa Barat yang membutuhkan pendampingan, Bandung, Bogor / Bandung, Bandung',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => '42 orang, Admin Medsos Kwarcab se-Jawa Barat, Perwakilan Kwarcab @3org + Kwar...',
-        'nominal' => 100007500,
-        'catatan_belanja' => 'Padanan Review: Bid. 6 (lama): 3. Penguatan Kehumasan GP (50jt)',
-      ),
-      2 => 
-      array (
-        'nama_kegiatan' => 'C. Pusat Data dan Informasi / PUSDATIN (Upgrading Super Apps Coding & AI 50jt, Pendataan Anggota 46,3625jt)',
-        'waktu' => 'Media Gathering : Desember 2026, Release : situasional Agustus - Desember 202...',
-        'lokasi' => 'Bandung, Wilayah di Jawa Barat yang membutuhkan pendampingan, Bandung, Bogor / Bandung, Bandung',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => '42 orang, Admin Medsos Kwarcab se-Jawa Barat, Perwakilan Kwarcab @3org + Kwar...',
-        'nominal' => 96362500,
-        'catatan_belanja' => 'Padanan Review: Bid. 6 (lama): 5. Pendataan Anggota Pramuka (100jt)',
-      ),
-      3 => 
-      array (
-        'nama_kegiatan' => 'D. Satuan Kegiatan Keprotokolan (Peningkatan Kapasitas SDM Satgiat Protokol)',
-        'waktu' => 'Media Gathering : Desember 2026, Release : situasional Agustus - Desember 202...',
-        'lokasi' => 'Bandung, Wilayah di Jawa Barat yang membutuhkan pendampingan, Bandung, Bogor / Bandung, Bandung',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => '42 orang, Admin Medsos Kwarcab se-Jawa Barat, Perwakilan Kwarcab @3org + Kwar...',
-        'nominal' => 51555000,
-        'catatan_belanja' => 'Padanan Review: Baris terpisah di Review: Satgiat Keprotokolan',
-      ),
-    ),
-  ),
-  9 => 
-  array (
-    'kode' => 'NPHD-IX-SATUAN-KARYA-SATU',
-    'bidang_kode' => 'SAKA',
-    'nama_program' => 'IX. SATUAN KARYA, SATUAN KOMUNITAS DAN GUGUS DARMA',
-    'latar_belakang' => 'Program kerja Bidang Satuan Karya Pramuka, Satuan Komunitas Pramuka dan Gugus Darma bersumber dari NPHD Tahun Anggaran 2026 (Sinkronisasi SK 222/2025).',
-    'penanggung_jawab' => 'Wakil Ketua Bidang Saka Sako dan Gugus Darma/ Drs. M. Syachrul Koswara, MM',
-    'kegiatans' => 
-    array (
-      0 => 
-      array (
-        'nama_kegiatan' => 'A. Program Kelembagaan Satuan Karya Pramuka (Rakor & Bimtek Kesakaan)',
-        'waktu' => 'Minggu ke IV bulan Juni 2026',
-        'lokasi' => 'Bandung',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Pimpinan Saka/Sako/Gusdar tk. Jawa Barat 54 Orang. Andalan Urusan Sakoma Caba...',
-        'nominal' => 49999500,
-        'catatan_belanja' => 'Padanan Review: Bid. 7 (lama): Rakor & Bimtek Kesakaan (49,5jt)',
-      ),
-    ),
-  ),
-  10 => 
-  array (
-    'kode' => 'NPHD-X-MENTAL-DAN-SPIRITU',
-    'bidang_kode' => 'MENSBUD',
-    'nama_program' => 'X. MENTAL DAN SPIRITUAL',
-    'latar_belakang' => 'Program kerja Bidang Mental Spiritual dan Budaya bersumber dari NPHD Tahun Anggaran 2026 (Sinkronisasi SK 222/2025).',
-    'penanggung_jawab' => 'DR. HJ. SRI NURHAYATI, M.SI./ WAKA BIDANG MENSPRIT DAN BUDAYA',
-    'kegiatans' => 
-    array (
-      0 => 
-      array (
-        'nama_kegiatan' => 'A. Pembelian Hewan Qurban (2 Sapi & 10 Domba + Operasional)',
-        'waktu' => 'PENYEMBIHAN DARI TANGGAL 27 SD. 31 MEI 2026',
-        'lokasi' => 'KWARCAB KAB GARUT',
-        'wilayah' => 'Kabupaten Garut',
-        'peserta' => 'SASARAN MASYARAKAT KURANG MAMPU SECARA EKONOMI',
-        'nominal' => 103500000,
-        'catatan_belanja' => 'Padanan Review: Bid. 8 (lama): Semarak Idul Qurban (103,5jt)',
-      ),
-      1 => 
-      array (
-        'nama_kegiatan' => 'B. Peringatan Hari Besar Keagamaan',
-        'waktu' => 'PENYEMBIHAN DARI TANGGAL 27 SD. 31 MEI 2026',
-        'lokasi' => 'KWARCAB KAB PURWAKARTA',
-        'wilayah' => 'Kabupaten Purwakarta',
-        'peserta' => 'SASARAN MASYARAKAT KURANG MAMPU SECARA EKONOMI',
-        'nominal' => 76500000,
-        'catatan_belanja' => 'Padanan Review: Belum tercantum di Final Review lama',
-      ),
-    ),
-  ),
-  11 => 
-  array (
-    'kode' => 'NPHD-XI-WAWASAN-KEBANGSAA',
-    'bidang_kode' => 'WASBANG',
-    'nama_program' => 'XI. WAWASAN KEBANGSAAN DAN BELA NEGARA',
-    'latar_belakang' => 'Program kerja Bidang Wawasan Kebangsaan dan Bela Negara bersumber dari NPHD Tahun Anggaran 2026 (Sinkronisasi SK 222/2025).',
-    'penanggung_jawab' => 'Waka Wasbang dan BN',
-    'kegiatans' => 
-    array (
-      0 => 
-      array (
-        'nama_kegiatan' => 'Patriot Pancawaluya (Persiapan, Rakor Kwarcab/KCD, Pelaksanaan, Evaluasi)',
-        'waktu' => 'Menyesuaikan dengan jadwal Bidang Abdimas terkait RTL hidroponik suporting pe...',
-        'lokasi' => 'Bumi perkemahan H.Mashudi jatinangor',
-        'wilayah' => 'Kabupaten Sumedang',
-        'peserta' => '81 orang ( per Kwarcab 3 org)',
-        'nominal' => 100000000,
-        'catatan_belanja' => 'Padanan Review: Bid. 9 (lama): Patriot Pancawaluya',
-      ),
-    ),
-  ),
-  12 => 
-  array (
-    'kode' => 'NPHD-XII-SARANA-DAN-PRASA',
-    'bidang_kode' => 'SARPRAS',
-    'nama_program' => 'XII. SARANA DAN PRASARANA',
-    'latar_belakang' => 'Program kerja Bidang Aset dan Sarana Prasarana bersumber dari NPHD Tahun Anggaran 2026 (Sinkronisasi SK 222/2025).',
-    'penanggung_jawab' => 'Waka Bidang Aset / H. Asep Supriatna, S.IP, S.AN, MM',
-    'kegiatans' => 
-    array (
-      0 => 
-      array (
-        'nama_kegiatan' => 'A. Program Pengadaan Sarana Prasarana (Pengamanan Aset)',
-        'waktu' => 'A. Program Pengamanan Aset : TW 3 - TW 4 (Juli-Desember) B. Program Pengadaan...',
-        'lokasi' => 'Bandung',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Andalan Kwarda, Staff, dan Stakeholder Kwarda Jabar',
-        'nominal' => 18000000,
-        'catatan_belanja' => 'Padanan Review: Bid. 10 (lama): A. Program Pengamanan Aset (18jt)',
-      ),
-      1 => 
-      array (
-        'nama_kegiatan' => 'B. Pengadaan Alat Kerja Kantor (Laptop & Smartphone)',
-        'waktu' => 'A. Program Pengamanan Aset : TW 3 - TW 4 (Juli-Desember) B. Program Pengadaan...',
-        'lokasi' => 'Bandung',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Andalan Kwarda, Staff, dan Stakeholder Kwarda Jabar',
-        'nominal' => 23500000,
-        'catatan_belanja' => 'Padanan Review: Bid. 10 (lama): B. Pengadaan Sarana (Laptop & HP)',
-      ),
-      2 => 
-      array (
-        'nama_kegiatan' => 'C. Pengadaan Perlengkapan Digital dan Audio (Lensa, Sound System, Hardisk)',
-        'waktu' => 'A. Program Pengamanan Aset : TW 3 - TW 4 (Juli-Desember) B. Program Pengadaan...',
-        'lokasi' => 'Bandung',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Andalan Kwarda, Staff, dan Stakeholder Kwarda Jabar',
-        'nominal' => 8500000,
-        'catatan_belanja' => 'Padanan Review: Bid. 10 (lama): B. Pengadaan Sarana (Lensa, Sound, HDD)',
-      ),
-    ),
-  ),
-  13 => 
-  array (
-    'kode' => 'NPHD-XIII-ASET-DAN-USAHA',
-    'bidang_kode' => 'EKOKRAF',
-    'nama_program' => 'XIII. ASET DAN USAHA',
-    'latar_belakang' => 'Program kerja Bidang Kewirausahaan, Koperasi dan Ekonomi Kreatif bersumber dari NPHD Tahun Anggaran 2026 (Sinkronisasi SK 222/2025).',
-    'penanggung_jawab' => 'Program Peningkatan Usaha Kwartir ( Pengembangan Ekosistem Ekonomi Digital Di Lingkungan Kwarda Jawa Barat ) = Andala...',
-    'kegiatans' => 
-    array (
-      0 => 
-      array (
-        'nama_kegiatan' => 'A. Program Peningkatan Usaha Kwartir',
-        'waktu' => 'Kegiatan Program Peningkatan Usaha Kwartir = 38.777.000.',
-        'lokasi' => 'Kegiatan Program Peningkatan Usaha Kwartir = 10 September',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Anggota Pramuka Jawa Barat yang memiliki minat kewirausahaan 2.Andalan Kwarti...',
-        'nominal' => 38777000,
-        'catatan_belanja' => 'Padanan Review: Bid. 11 (lama): 1. Peningkatan Usaha Kwartir',
-      ),
-      1 => 
-      array (
-        'nama_kegiatan' => 'B. Pelatihan Calon Pengurus Koperasi dan Pembentukan Koperasi di Kwarcab se-Jawa Barat',
-        'waktu' => 'Kegiatan Pelatihan Calon Pengurus Koprasi dan Pembentukan Koprasi di Kwartir ...',
-        'lokasi' => 'Kegiatan Pelatihan Calon Pengurus Koprasi dan Pembentukan Koprasi di Kwartir Cabang Se-Jawa Barat = 12 November 2026',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'A. Kegiatan Program Peningkatan Usaha Kwartir = 1. Anggota Pramuka Jawa Barat...',
-        'nominal' => 41223000,
-        'catatan_belanja' => 'Padanan Review: Bid. 11 (lama): 2. Pelatihan & Pembentukan Koperasi',
-      ),
-    ),
-  ),
-  14 => 
-  array (
-    'kode' => 'NPHD-XIV-KESEKRETARIATAN',
-    'bidang_kode' => 'ORG',
-    'nama_program' => 'XIV. KESEKRETARIATAN',
-    'latar_belakang' => 'Program kerja Sekretariat & Keuangan (Unsur Sekretaris & Bendahara) bersumber dari NPHD Tahun Anggaran 2026 (Sinkronisasi SK 222/2025).',
-    'penanggung_jawab' => 'Sekretaris Kwarda',
-    'kegiatans' => 
-    array (
-      0 => 
-      array (
-        'nama_kegiatan' => 'A. Kerumahtanggaan',
-        'waktu' => 'Januari - Desember',
-        'lokasi' => 'Sekretariat Kwarda',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Andalan/ Pengurus, Pengurus BKOP, Staf, Kwarcab dan lainnya',
-        'nominal' => 131800000,
-        'catatan_belanja' => 'Padanan Review: Bid. 12 (lama): 1. Kerumahtanggaan',
-      ),
-      1 => 
-      array (
-        'nama_kegiatan' => 'B. Penunjang Operasional Kantor (ATK, Piala/Cinderamata, Perlengkapan)',
-        'waktu' => 'Januari - Desember',
-        'lokasi' => 'Sekretariat Kwarda',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Andalan/ Pengurus, Pengurus BKOP, Staf, Kwarcab dan lainnya',
-        'nominal' => 43837744,
-        'catatan_belanja' => 'Padanan Review: Bid. 12 (lama): 2. Penunjang Operasional Kantor',
-      ),
-      2 => 
-      array (
-        'nama_kegiatan' => 'C. Perjalanan Dinas',
-        'waktu' => 'Januari - Desember',
-        'lokasi' => 'Sekretariat Kwarda',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Andalan/ Pengurus, Pengurus BKOP, Staf, Kwarcab dan lainnya',
-        'nominal' => 231795000,
-        'catatan_belanja' => 'Padanan Review: Bid. 12 (lama): 3. Perjalanan Dinas Non Kegiatan',
-      ),
-      3 => 
-      array (
-        'nama_kegiatan' => 'D. Makan dan Minum',
-        'waktu' => 'Januari - Desember',
-        'lokasi' => 'Sekretariat Kwarda',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Andalan/ Pengurus, Pengurus BKOP, Staf, Kwarcab dan lainnya',
-        'nominal' => 86982500,
-        'catatan_belanja' => 'Padanan Review: Bid. 12 (lama): 4. Makan Minum Non Kegiatan',
-      ),
-      4 => 
-      array (
-        'nama_kegiatan' => 'E. Pajak Kendaraan dan PBB',
-        'waktu' => 'Januari - Desember',
-        'lokasi' => 'Sekretariat Kwarda',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Andalan/ Pengurus, Pengurus BKOP, Staf, Kwarcab dan lainnya',
-        'nominal' => 72983000,
-        'catatan_belanja' => 'Padanan Review: Bid. 12 (lama): 5. Pajak Kendaraan dan PBB',
-      ),
-      5 => 
-      array (
-        'nama_kegiatan' => 'F. Pemeliharaan Kendaraan',
-        'waktu' => 'Januari - Desember',
-        'lokasi' => 'Sekretariat Kwarda',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Andalan/ Pengurus, Pengurus BKOP, Staf, Kwarcab dan lainnya',
-        'nominal' => 58000000,
-        'catatan_belanja' => 'Padanan Review: Bid. 12 (lama): 6. Pemeliharaan Kendaraan (54jt)',
-      ),
-    ),
-  ),
-  15 => 
-  array (
-    'kode' => 'NPHD-XV-KEUANGAN',
-    'bidang_kode' => 'ORG',
-    'nama_program' => 'XV. KEUANGAN',
-    'latar_belakang' => 'Program kerja Sekretariat & Keuangan (Unsur Sekretaris & Bendahara) bersumber dari NPHD Tahun Anggaran 2026 (Sinkronisasi SK 222/2025).',
-    'penanggung_jawab' => 'Sekretaris Kwarda',
-    'kegiatans' => 
-    array (
-      0 => 
-      array (
-        'nama_kegiatan' => 'A. Gaji Karyawan / Staf Kwarda',
-        'waktu' => 'Januari - Desember',
-        'lokasi' => 'Sekretariat Kwarda',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Andalan/ Pengurus, Pengurus BKOP, Staf, Kwarcab dan lainnya',
-        'nominal' => 320880000,
-        'catatan_belanja' => 'Padanan Review: Bid. 12 (lama): 7. Gaji Karyawan',
-      ),
-      1 => 
-      array (
-        'nama_kegiatan' => 'B. Tunjangan Karyawan / Staf Kwarda',
-        'waktu' => 'Januari - Desember',
-        'lokasi' => 'Sekretariat Kwarda',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Andalan/ Pengurus, Pengurus BKOP, Staf, Kwarcab dan lainnya',
-        'nominal' => 83724956,
-        'catatan_belanja' => 'Padanan Review: Bid. 12 (lama): 8. Tunjangan Karyawan',
-      ),
-      2 => 
-      array (
-        'nama_kegiatan' => 'C. Pemeriksaan Lembaga Pemeriksa Keuangan (LPK) Kwarda',
-        'waktu' => 'Januari - Desember',
-        'lokasi' => 'Sekretariat Kwarda',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Andalan/ Pengurus, Pengurus BKOP, Staf, Kwarcab dan lainnya',
-        'nominal' => 40000000,
-        'catatan_belanja' => 'Padanan Review: Bid. 12 (lama): 9. LPK',
-      ),
-      3 => 
-      array (
-        'nama_kegiatan' => 'D. Audit Eksternal (KAP)',
-        'waktu' => 'Januari - Desember',
-        'lokasi' => 'Sekretariat Kwarda',
-        'wilayah' => 'Kota Bandung',
-        'peserta' => 'Andalan/ Pengurus, Pengurus BKOP, Staf, Kwarcab dan lainnya',
-        'nominal' => 40000000,
-        'catatan_belanja' => 'Padanan Review: Bid. 12 (lama): 10. Audit Eksternal (KAP)',
-      ),
-    ),
-  ),
-);
+        $reviewOrg = 'Program kegiatan terdiri dari Peringatan Hari Pramuka di Bandung Raya, Rakerda (21 Mei 2026), dan Pemberian Tanda Penghargaan. Fokus mencapai target Pramuka Tergiat se-Indonesia melalui kolaborasi lintas bidang.';
+        $reviewPuslitbangda = 'Perlu atensi terhadap penilaian akreditasi Gugusdepan, terutama penguatan Bimtek Asesor, serta pengembangan lembaga penelitian kwartir dan sinergi dengan legislator di Jawa Barat.';
+        $reviewBinamuda = 'Fokus sosialisasi & internalisasi Pancawaluya (before-after). DKD menguatkan soft/hard skill di gudep, ranting, dan cabang. Kolaborasi dengan Pusdik, Binawasa, dan Komdigi. Program Siaga perlu dipertimbangkan.';
+        $reviewBinawasa = 'Perhatikan jadwal Kwarcab lintas bidang; Pedoman Pancawaluya libatkan bidang lain & sinkronkan dengan Wasbang; pendataan BNBA via Pusdatin; tindak lanjut pelatih melalui KMD/KML.';
+        $reviewKerma = 'Perjelas target mitra & before-after kerja sama; perjelas pengelolaan buper & aset Kantor Kwarda; tingkatkan kerja sama perguruan tinggi dan mitra swasta.';
+        $reviewKomdigi = 'Sajikan before-after aktivitas kehumasan & AI; data BNBA by medsos bersama Pusdatin; penguatan website, YouTube, dan akun medsos resmi Kwarda Jabar; kejelasan penanggung jawab aset humas.';
+        $reviewSaka = 'Gugus Darma di Lapas (Ticket to Life) menjadi perhatian; perlu pendataan BNBA & by medsos pengurus/anggota Saka, Sako, dan Gugus Darma bersama Pusdatin.';
+        $reviewMensbud = 'Rincian qurban Rp103.500.000 (2 sapi Rp50jt, 10 domba Rp40jt, operasional sapi Rp7,5jt, domba Rp6jt). Sinkronkan PHBI Maulid di Soreang & Kemah Moderasi Beragama dengan Pedoman Pancawaluya.';
+        $reviewWasbang = 'Revisi TOR terkait jumlah target peserta tanpa biaya kontribusi peserta. RTL alumni berupa hidroponik/ternak dikonsolidasikan dengan Bidang Abdimas. Sinergikan nilai Pancawaluya lintas bidang.';
+        $reviewSarpras = 'Prioritaskan progres before-after aset Kantor Kwarda & Buper Kiarapayung; susun SOP kendaraan & Hotel Bumi Kitri bersama Sekretariat dan BUK; atur SPTJM pemanfaatan barang bidang.';
+        $reviewEkokraf = 'Matangkan bisnis proses e-commerce Kwarda Jabar & pendataan anggota wirausaha; pengadaan alat Pramuka terstandar; pilot project koperasi Kwarcab; kolaborasi Badan Ekraf & Disparbud untuk 17 subsektor ekraf.';
+        $reviewSekretariat = 'Perjelas SOP aset bergerak & Hotel Bumi Kitri bersama Bidang Aset & BUK; usulkan personel administratif 2027; sosialisasi juknis keuangan; mitigasi risiko terpusat & pendampingan LPK sejak awal.';
+        $reviewAbdimas = 'Susun Jukrak/Juknis kegiatan; libatkan DKD & bidang lain melalui SK Ka Kwarda; mekanisme pengadaan barang/jasa sederhana & akuntabel; sinergikan nilai Pancawaluya dengan Binawasa, Binamuda, Wasbang, dan Mensbud.';
+
+        $programs = [
+            [
+                'kode' => 'NPHD-I-ORG',
+                'bidang_kode' => 'ORG',
+                'nama_program' => 'I. Organisasi Kelembagaan',
+                'latar_belakang' => $reviewOrg,
+                'penanggung_jawab' => 'Baim Setiawan / Tatan Munandar, S.Pd., M.M. / Nanang Permana, M.H.',
+                'kegiatans' => [
+                    [
+                        'nama_kegiatan' => 'A. Peringatan Hari Pramuka',
+                        'waktu' => 'September 2026',
+                        'lokasi' => 'Gedung Pakuan, Rumah Dinas Gubernur',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Peserta didik, anggota dewasa, dan masyarakat (3.000 orang)',
+                        'nominal' => 180_000_000,
+                        'catatan_belanja' => "PJ: Baim Setiawan | {$reviewOrg}",
+                    ],
+                    [
+                        'nama_kegiatan' => 'B. Rapat Kerja Daerah',
+                        'waktu' => '21 Mei 2026',
+                        'lokasi' => 'Sekretariat Kwartir Daerah Jawa Barat',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Andalan, unsur pimpinan, dan DKC (399 orang)',
+                        'nominal' => 100_000_000,
+                        'catatan_belanja' => "PJ: Tatan Munandar, S.Pd., M.M. | {$reviewOrg}",
+                    ],
+                    [
+                        'nama_kegiatan' => 'C. Tanda Penghargaan Gerakan Pramuka',
+                        'waktu' => 'Januari s.d. Agustus 2026',
+                        'lokasi' => 'Kwartir Daerah dan Kwartir Nasional',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Anggota muda dan anggota dewasa (1.000 orang)',
+                        'nominal' => 150_000_000,
+                        'catatan_belanja' => "PJ: Nanang Permana, M.H. | {$reviewOrg}",
+                    ],
+                ],
+            ],
+            [
+                'kode' => 'NPHD-II-PUSLITBANGDA',
+                'bidang_kode' => 'ORG',
+                'nama_program' => 'II. Pusat Penelitian dan Pengembangan Daerah (Puslitbangda)',
+                'latar_belakang' => $reviewPuslitbangda,
+                'penanggung_jawab' => 'Kak Yomanius Untung (Kapuslitbangda)',
+                'kegiatans' => [
+                    [
+                        'nama_kegiatan' => 'A. Kelembagaan Kwartir dan Gugus Depan melalui Akreditasi Gugusdepan',
+                        'waktu' => 'Juni–Agustus 2026',
+                        'lokasi' => 'Persiapan: Bandung; pelaksanaan Bimtek: TBA',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Persiapan: 40 orang; Bimtek: 165 orang',
+                        'nominal' => 200_000_000,
+                        'catatan_belanja' => '1. Persiapan Tim Penguji Asesor; 2. Penyusunan Instrumen Seleksi; 3. Seleksi Calon Asesor; 4. Bimtek Asesor Akreditasi Gudep.',
+                    ],
+                    [
+                        'nama_kegiatan' => 'B. Pengembangan Penelitian Kwartir (Akselerasi & Monev Akreditasi Gudep)',
+                        'waktu' => 'Agustus 2026',
+                        'lokasi' => 'Jakarta dan Kwarcab di Jawa Barat',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => '20 orang (Puslitbangda/staf); 85 orang Monev (Puslitbangcab se-Jabar)',
+                        'nominal' => 75_000_000,
+                        'catatan_belanja' => '1. Akselerasi Program Puslitbangda dengan Puslitbangnas; 2. Monitoring dan Evaluasi Akreditasi Gugusdepan.',
+                    ],
+                    [
+                        'nama_kegiatan' => 'C. Program C (Pengembangan Lembaga Penelitian Kwartir — konfirmasi nama)',
+                        'waktu' => 'September 2026',
+                        'lokasi' => 'Persiapan: Bandung; pelaksanaan: TBA',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Persiapan: 30 orang panitia; pelaksanaan: 150 orang',
+                        'nominal' => 140_000_000,
+                        'catatan_belanja' => "PJ: Kak Yomanius Untung | {$reviewPuslitbangda}",
+                    ],
+                ],
+            ],
+            [
+                'kode' => 'NPHD-III-BINAMUDA',
+                'bidang_kode' => 'BINAMUDA',
+                'nama_program' => 'III. Pembinaan Anggota Muda dan Dewan Kerja Daerah',
+                'latar_belakang' => $reviewBinamuda,
+                'penanggung_jawab' => 'H.R. Yana Suryatna, S.Ip., M.Si.',
+                'kegiatans' => [
+                    [
+                        'nama_kegiatan' => 'A. Kursus Pengelola Dewan Kerja',
+                        'waktu' => 'Minggu ke-1 bulan Juli 2026',
+                        'lokasi' => 'Sukabumi',
+                        'wilayah' => 'Kabupaten Sukabumi',
+                        'peserta' => '85 orang',
+                        'nominal' => 50_000_000,
+                        'catatan_belanja' => $reviewBinamuda,
+                    ],
+                    [
+                        'nama_kegiatan' => 'B. Pendidikan dan Pelatihan Instruktur Muda (PPIM)',
+                        'waktu' => 'Minggu ke-4 bulan September 2026',
+                        'lokasi' => 'Buper Kiarapayung',
+                        'wilayah' => 'Kabupaten Sumedang',
+                        'peserta' => '108 orang',
+                        'nominal' => 50_000_000,
+                        'catatan_belanja' => $reviewBinamuda,
+                    ],
+                    [
+                        'nama_kegiatan' => 'C. Sidang Paripurna Daerah 2026',
+                        'waktu' => '16 Mei 2026',
+                        'lokasi' => 'Kwarda Jawa Barat',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => '75 orang',
+                        'nominal' => 25_000_000,
+                        'catatan_belanja' => $reviewBinamuda,
+                    ],
+                    [
+                        'nama_kegiatan' => 'D. Jambore Nasional Kontingen Daerah Jawa Barat 2026',
+                        'waktu' => '13–21 Agustus 2026',
+                        'lokasi' => 'Buperta Cibubur',
+                        'wilayah' => 'Kota Depok',
+                        'peserta' => '12 orang',
+                        'nominal' => 50_000_000,
+                        'catatan_belanja' => $reviewBinamuda,
+                    ],
+                    [
+                        'nama_kegiatan' => 'E. Jambore On The Air & Jambore On The Internet 2026',
+                        'waktu' => '17–19 Oktober 2026',
+                        'lokasi' => 'Kwarda Jawa Barat',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => '15 orang',
+                        'nominal' => 10_000_000,
+                        'catatan_belanja' => $reviewBinamuda,
+                    ],
+                ],
+            ],
+            [
+                'kode' => 'NPHD-IV-BINAWASA',
+                'bidang_kode' => 'BINAWASA',
+                'nama_program' => 'IV. Pembinaan Anggota Dewasa (BINAWASA)',
+                'latar_belakang' => $reviewBinawasa,
+                'penanggung_jawab' => 'Wakabinawasa',
+                'kegiatans' => [
+                    [
+                        'nama_kegiatan' => 'A. Penyegaran Pelatih "Penyusunan Pedoman Pramuka Pancawaluya Ngajati Diri"',
+                        'waktu' => '13–15 Juni 2026',
+                        'lokasi' => 'Sekretariat – Bandung',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Binawasa, Pusdiklatda, dan perwakilan tiap bidang (20 orang)',
+                        'nominal' => 50_824_800,
+                        'catatan_belanja' => 'PJ: Kak Firman Oktora | Tahapan: Rapat persiapan, Pembahasan, Review, Pemaparan, Penyusunan & penggandaan modul.',
+                    ],
+                    [
+                        'nama_kegiatan' => 'B. Penguatan & Pengembangan Lembaga Pendidikan "PUP Pramuka Pancawaluya Ngajati Diri"',
+                        'waktu' => '19–22 Juni 2026',
+                        'lokasi' => 'Buper Jatinangor',
+                        'wilayah' => 'Kabupaten Sumedang',
+                        'peserta' => 'Kapusdiklatcab dan Pusdiklatda (69 orang)',
+                        'nominal' => 100_000_000,
+                        'catatan_belanja' => 'PJ: Kak Ari | Tahapan: Persiapan & Pengelolaan diklat.',
+                    ],
+                    [
+                        'nama_kegiatan' => 'C. Kursus (Bimbel) Calon Peserta Beasiswa Garuda Sarjana',
+                        'waktu' => '20–24 Juni 2026',
+                        'lokasi' => 'Sekretariat – Bandung',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => '54 PIC (2 per Kwarcab); target 200 Penegak',
+                        'nominal' => 100_000_000,
+                        'catatan_belanja' => 'PJ: Kak Firman Oktora | Tahapan: Rapat persiapan, Sosialisasi, Bimbingan belajar, Finalisasi berkas.',
+                    ],
+                    [
+                        'nama_kegiatan' => 'D. Pengembangan Anggota Dewasa Satuan Karya Pramuka',
+                        'waktu' => '21–25 Oktober 2026',
+                        'lokasi' => 'Buper Jatinangor',
+                        'wilayah' => 'Kabupaten Sumedang',
+                        'peserta' => 'Pamong Saka tiap Kwarcab (54 orang)',
+                        'nominal' => 49_175_000,
+                        'catatan_belanja' => 'PJ: Kak Hamid | Tahapan: Persiapan & Pelaksanaan kursus.',
+                    ],
+                    [
+                        'nama_kegiatan' => 'E. Gelang Ajar Pembina Pramuka Pancawaluya Ngajati Diri',
+                        'waktu' => '1–3 Juli 2026',
+                        'lokasi' => 'Buper Jatinangor',
+                        'wilayah' => 'Kabupaten Sumedang',
+                        'peserta' => 'Pembina Pramuka (54 orang)',
+                        'nominal' => 50_000_000,
+                        'catatan_belanja' => 'PJ: Kak Asrul | Tahapan: Rapat persiapan & Pelaksanaan.',
+                    ],
+                ],
+            ],
+            [
+                'kode' => 'NPHD-V-KERMA',
+                'bidang_kode' => 'KERMA',
+                'nama_program' => 'V. Kerja Sama dan Kemitraan',
+                'latar_belakang' => $reviewKerma,
+                'penanggung_jawab' => 'Sekretaris Bidang / Kak Embun Pragnyamartha',
+                'kegiatans' => [
+                    [
+                        'nama_kegiatan' => 'A. Evaluasi dan Peningkatan Kerja Sama',
+                        'waktu' => 'Oktober, minggu ke-3',
+                        'lokasi' => 'Bogor',
+                        'wilayah' => 'Kota Bogor',
+                        'peserta' => 'Mitra Kwarda Jabar (60 peserta)',
+                        'nominal' => 67_100_000,
+                        'catatan_belanja' => $reviewKerma,
+                    ],
+                    [
+                        'nama_kegiatan' => 'B. Program Kerja Sama (Verifikasi Peserta Japres Pramuka)',
+                        'waktu' => '1–30 Juni 2026',
+                        'lokasi' => 'Kwarda Jawa Barat',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Siswa kelas 12 berprestasi Pramuka (target 500 orang)',
+                        'nominal' => 18_975_000,
+                        'catatan_belanja' => $reviewKerma,
+                    ],
+                    [
+                        'nama_kegiatan' => 'C. Kegiatan Kerja Sama Langsung (Penjajakan Mitra Baru)',
+                        'waktu' => 'Juni dan Juli (menyesuaikan pihak mitra)',
+                        'lokasi' => 'Tersebar di Jawa Barat',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Mitra baru Kwarda (target 5 kampus dan 2 pihak swasta)',
+                        'nominal' => 13_925_000,
+                        'catatan_belanja' => $reviewKerma,
+                    ],
+                ],
+            ],
+            [
+                'kode' => 'NPHD-VI-HUMASDIG',
+                'bidang_kode' => 'HUMASDIG',
+                'nama_program' => 'VI. Kehumasan, Komunikasi dan Digital (KOMDIGI)',
+                'latar_belakang' => $reviewKomdigi,
+                'penanggung_jawab' => 'Irfan Paturohman (Kapusdatin) & Irma Yuliawantini, S.STP., M.AP. (Protokol)',
+                'kegiatans' => [
+                    [
+                        'nama_kegiatan' => 'A. Media Gathering dan Press Release Kegiatan Kwarda',
+                        'waktu' => 'Media gathering: Desember 2026; press release: situasional',
+                        'lokasi' => 'Bandung',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => '42 orang',
+                        'nominal' => 50_000_000,
+                        'catatan_belanja' => $reviewKomdigi,
+                    ],
+                    [
+                        'nama_kegiatan' => 'B. Update Berita dan Penguatan Media Sosial',
+                        'waktu' => 'Agustus–Desember 2026',
+                        'lokasi' => 'Wilayah di Jawa Barat yang membutuhkan pendampingan',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Admin media sosial Kwarcab se-Jawa Barat',
+                        'nominal' => 50_000_000,
+                        'catatan_belanja' => $reviewKomdigi,
+                    ],
+                    [
+                        'nama_kegiatan' => 'C. Penguatan Kehumasan Gerakan Pramuka',
+                        'waktu' => 'November 2026',
+                        'lokasi' => 'Bandung',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Perwakilan Kwarcab (3 orang/Kwarcab), Kwarda, dan panitia',
+                        'nominal' => 50_000_000,
+                        'catatan_belanja' => $reviewKomdigi,
+                    ],
+                    [
+                        'nama_kegiatan' => 'D. Pramuka Bicara',
+                        'waktu' => 'September 2026',
+                        'lokasi' => 'Bogor / Bandung',
+                        'wilayah' => 'Kota Bogor',
+                        'peserta' => 'Podcast bersama narasumber anggota Pramuka & masyarakat umum',
+                        'nominal' => 50_000_000,
+                        'catatan_belanja' => $reviewKomdigi,
+                    ],
+                    [
+                        'nama_kegiatan' => 'E. Pendataan Anggota Pramuka',
+                        'waktu' => '1 bulan, 2 kali kegiatan',
+                        'lokasi' => 'Bandung',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Pusdatin Kwarcab se-Jawa Barat (70 orang)',
+                        'nominal' => 100_000_000,
+                        'catatan_belanja' => $reviewKomdigi,
+                    ],
+                    [
+                        'nama_kegiatan' => 'F. Pengembangan Kelembagaan Satuan Kegiatan Keprotokolan Kwarcab Kab/Kota',
+                        'waktu' => 'Oktober 2026',
+                        'lokasi' => 'Bandung / KBB',
+                        'wilayah' => 'Kabupaten Bandung Barat',
+                        'peserta' => '2 orang Satgiat Protokol perwakilan Kwarcab se-Jawa Barat',
+                        'nominal' => 51_555_000,
+                        'catatan_belanja' => 'PJ: Irma Yuliawantini, S.STP., M.AP. | Satuan protokol agar meningkatkan kapasitas anggota (tata tempat & tata lokasi tamu).',
+                    ],
+                ],
+            ],
+            [
+                'kode' => 'NPHD-VII-SAKA',
+                'bidang_kode' => 'SAKA',
+                'nama_program' => 'VII. Satuan Karya, Satuan Komunitas dan Gugus Darma',
+                'latar_belakang' => $reviewSaka,
+                'penanggung_jawab' => 'Drs. M. Syachrul Koswara, M.M. (Waka Bidang Saka, Sako dan Gugus Darma)',
+                'kegiatans' => [
+                    [
+                        'nama_kegiatan' => 'A. Rakor Kwarda dengan Instansi Pengampu Saka, Sako & Gusdar Tingkat Jabar serta Bimtek Kesakaan',
+                        'waktu' => 'Minggu ke-IV bulan Juni 2026',
+                        'lokasi' => 'Bandung',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Pimpinan Saka/Sako/Gusdar Jabar (54 org) & Andalan Cabang (27 org)',
+                        'nominal' => 49_500_000,
+                        'catatan_belanja' => $reviewSaka,
+                    ],
+                ],
+            ],
+            [
+                'kode' => 'NPHD-VIII-MENSBUD',
+                'bidang_kode' => 'MENSBUD',
+                'nama_program' => 'VIII. Mental Spiritual dan Budaya',
+                'latar_belakang' => $reviewMensbud,
+                'penanggung_jawab' => 'Dr. Hj. Sri Nurhayati, M.Si. (Waka Bidang Mensprit dan Budaya)',
+                'kegiatans' => [
+                    [
+                        'nama_kegiatan' => 'A. Semarak Hari Raya Idul Qurban (Pembelian & Penyaluran 2 Sapi & 10 Domba)',
+                        'waktu' => '27–31 Mei 2026',
+                        'lokasi' => 'Kwarda Jabar, Buper Kiarapayung & 10 Kwarcab (Garut, Purwakarta, Bogor, dll.)',
+                        'wilayah' => 'Kabupaten Sumedang',
+                        'peserta' => 'Masyarakat kurang mampu secara ekonomi',
+                        'nominal' => 103_500_000,
+                        'catatan_belanja' => $reviewMensbud,
+                    ],
+                ],
+            ],
+            [
+                'kode' => 'NPHD-IX-WASBANG',
+                'bidang_kode' => 'WASBANG',
+                'nama_program' => 'IX. Wawasan Kebangsaan dan Bela Negara',
+                'latar_belakang' => $reviewWasbang,
+                'penanggung_jawab' => 'Waka Wasbang dan Bela Negara',
+                'kegiatans' => [
+                    [
+                        'nama_kegiatan' => 'A. Patriot Pancawaluya',
+                        'waktu' => 'Menyesuaikan dengan jadwal Bidang Abdimas terkait RTL hidroponik',
+                        'lokasi' => 'Bumi Perkemahan H. Mashudi, Jatinangor',
+                        'wilayah' => 'Kabupaten Sumedang',
+                        'peserta' => '81 orang (3 orang per Kwarcab)',
+                        'nominal' => 100_000_000,
+                        'catatan_belanja' => $reviewWasbang,
+                    ],
+                ],
+            ],
+            [
+                'kode' => 'NPHD-X-SARPRAS',
+                'bidang_kode' => 'SARPRAS',
+                'nama_program' => 'X. Aset dan Sarana Prasarana',
+                'latar_belakang' => $reviewSarpras,
+                'penanggung_jawab' => 'H. Asep Supriatna, S.IP., S.AN., M.M. (Waka Bidang Aset)',
+                'kegiatans' => [
+                    [
+                        'nama_kegiatan' => 'A. Program Pengamanan Aset (Labelisasi, Pemeriksaan Fisik, CCTV, Koordinasi)',
+                        'waktu' => 'Triwulan III–IV (Juli–Desember)',
+                        'lokasi' => 'Bandung',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Andalan Kwarda, staf, dan stakeholder Kwarda Jawa Barat',
+                        'nominal' => 18_000_000,
+                        'catatan_belanja' => $reviewSarpras,
+                    ],
+                    [
+                        'nama_kegiatan' => 'B. Program Pengadaan Sarana (Laptop, Smartphone, Lensa, Sound System, Hard Disk)',
+                        'waktu' => 'Triwulan II–III (Juni–Juli)',
+                        'lokasi' => 'Bandung',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Andalan Kwarda, staf, dan stakeholder Kwarda Jawa Barat',
+                        'nominal' => 32_000_000,
+                        'catatan_belanja' => $reviewSarpras,
+                    ],
+                ],
+            ],
+            [
+                'kode' => 'NPHD-XI-EKOKRAF',
+                'bidang_kode' => 'EKOKRAF',
+                'nama_program' => 'XI. Kewirausahaan, Koperasi dan Ekonomi Kreatif',
+                'latar_belakang' => $reviewEkokraf,
+                'penanggung_jawab' => 'Uum Umuludin & Syarif Muhoyidin, M.Pd.',
+                'kegiatans' => [
+                    [
+                        'nama_kegiatan' => 'A. Program Peningkatan Usaha Kwartir (Pengembangan Ekosistem Ekonomi Digital Kwarda Jabar)',
+                        'waktu' => '10 September 2026',
+                        'lokasi' => 'Kwarda Jawa Barat (konfirmasi lokasi)',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Anggota Pramuka wirausaha & Andalan Kwarcab Ekokraf (total 54 orang)',
+                        'nominal' => 38_777_000,
+                        'catatan_belanja' => 'PJ: Uum Umuludin | Rapat bidang, inventarisasi usaha, web store/marketplace, ekosistem ekonomi digital.',
+                    ],
+                    [
+                        'nama_kegiatan' => 'B. Pelatihan Calon Pengurus Koperasi dan Pembentukan Koperasi di Kwarcab se-Jawa Barat',
+                        'waktu' => '12 November 2026',
+                        'lokasi' => 'Kwarda Jawa Barat (konfirmasi lokasi)',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Andalan Kwarcab Ekokraf & calon pengurus koperasi (total 54 orang)',
+                        'nominal' => 41_223_000,
+                        'catatan_belanja' => 'PJ: Syarif Muhoyidin, M.Pd. | Open recruitment, RAT Luar Biasa, inventarisasi koperasi, pelatihan & pembentukan.',
+                    ],
+                ],
+            ],
+            [
+                'kode' => 'NPHD-XIV-SEKRETARIAT',
+                'bidang_kode' => 'ORG',
+                'nama_program' => 'XIV. Sekretariat & Operasional Kwarda',
+                'latar_belakang' => $reviewSekretariat,
+                'penanggung_jawab' => 'Sekretaris Kwarda',
+                'kegiatans' => [
+                    [
+                        'nama_kegiatan' => 'A. Operasional Sekretariat (Kerumahtanggaan, ATK, Perjadin, Mamin, Pajak, Kendaraan, Gaji/Tunjangan, LPK, KAP)',
+                        'waktu' => 'Januari–Desember 2026',
+                        'lokasi' => 'Sekretariat Kwarda',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Andalan/pengurus, pengurus BKOP, staf, Kwarcab, dan lainnya',
+                        'nominal' => 1_106_003_200,
+                        'catatan_belanja' => 'Kerumahtanggaan Rp131.800.000; ATK/Operasional Rp43.837.744; Perjadin Rp231.795.000; Mamin Rp86.982.500; Pajak & PBB Rp72.983.000; Pemeliharaan Kendaraan Rp54.000.000; Gaji Karyawan Rp320.880.000; Tunjangan Rp83.724.956; LPK Rp40.000.000; Audit KAP Rp40.000.000.',
+                    ],
+                ],
+            ],
+            [
+                'kode' => 'NPHD-VII-ABDIMAS',
+                'bidang_kode' => 'ABDIMAS',
+                'nama_program' => 'XII. Pengabdian Masyarakat, Tanggap Bencana dan Lingkungan Hidup',
+                'latar_belakang' => $reviewAbdimas,
+                'penanggung_jawab' => 'Anne Hermadianne Adnan, S.Sos., M.A. (Sekretaris Bidang)',
+                'kegiatans' => [
+                    [
+                        'nama_kegiatan' => 'A. GEMBBIRA – Budidaya Lele di Kolam Terpal bagi Anggota Pramuka',
+                        'waktu' => 'Mei–Oktober 2026',
+                        'lokasi' => 'KBB, Kab. Bandung, Tasikmalaya, Ciamis, Bekasi, Karawang, Subang, Cirebon, Purwakarta, Indramayu, Kota Banjar',
+                        'wilayah' => 'Kabupaten Bandung Barat',
+                        'peserta' => '110 orang',
+                        'nominal' => 145_530_000,
+                        'catatan_belanja' => $reviewAbdimas,
+                    ],
+                    [
+                        'nama_kegiatan' => 'B. GEMBBIRA – Penyebaran Bibit Domba untuk 10 Kelompok Anggota Pramuka',
+                        'waktu' => 'Mei–Oktober 2026',
+                        'lokasi' => 'Garut, Cianjur, Majalengka, Indramayu, Pangandaran, KBB, Kab. Bandung, Bogor, Sumedang, Purwakarta',
+                        'wilayah' => 'Kabupaten Garut',
+                        'peserta' => '100 orang',
+                        'nominal' => 274_024_000,
+                        'catatan_belanja' => $reviewAbdimas,
+                    ],
+                    [
+                        'nama_kegiatan' => 'C. GEMBBIRA – Pembagian Bibit Hortikultura dan Ternak Ayam',
+                        'waktu' => 'Mei–Oktober 2026',
+                        'lokasi' => 'Sumedang, Majalengka, Tasikmalaya, Sukabumi, Kab/Kota Bandung, Kota Bogor, Cimahi, Ciamis, Subang, Kuningan',
+                        'wilayah' => 'Kabupaten Sumedang',
+                        'peserta' => '130 orang',
+                        'nominal' => 325_000_000,
+                        'catatan_belanja' => $reviewAbdimas,
+                    ],
+                    [
+                        'nama_kegiatan' => 'D. GEMBBIRA – Monitoring Penerima Paket Bantuan Sosial (3 kali setahun)',
+                        'waktu' => 'Juli, September, dan Desember 2026',
+                        'lokasi' => 'Lokasi penerima paket bantuan sosial (se-Jawa Barat)',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Tim Monitoring & Penerima Paket Bantuan',
+                        'nominal' => 145_444_300,
+                        'catatan_belanja' => $reviewAbdimas,
+                    ],
+                    [
+                        'nama_kegiatan' => 'E. Pramuka Peduli – Bakti Sosial Terpadu',
+                        'waktu' => 'Agustus 2026',
+                        'lokasi' => 'Kota Bandung, Kabupaten Indramayu, dan Kabupaten Garut',
+                        'wilayah' => 'Kabupaten Indramayu',
+                        'peserta' => '280 orang',
+                        'nominal' => 63_178_000,
+                        'catatan_belanja' => 'Pengobatan gratis, pembagian sembako, santunan anak yatim & lansia, serta donor darah serentak Kwarcab.',
+                    ],
+                    [
+                        'nama_kegiatan' => 'F. Pramuka GAUL – Gerakan Aksi untuk Lingkungan',
+                        'waktu' => 'Agustus 2026',
+                        'lokasi' => 'Kabupaten Bandung Barat, Kabupaten Bandung, Cirebon, Bekasi, dan Bogor',
+                        'wilayah' => 'Kabupaten Cirebon',
+                        'peserta' => '350 orang',
+                        'nominal' => 107_723_700,
+                        'catatan_belanja' => 'Penanaman pohon & rehabilitasi lahan kritis, bersih sungai, kampanye anti plastik, edukasi sampah & hemat energi.',
+                    ],
+                    [
+                        'nama_kegiatan' => 'G. Pramuka Peduli Kesehatan',
+                        'waktu' => 'Agustus 2026',
+                        'lokasi' => 'Kabupaten Bandung Barat, Kabupaten Bandung, Karawang, dan Bekasi',
+                        'wilayah' => 'Kabupaten Karawang',
+                        'peserta' => '70 orang',
+                        'nominal' => 39_100_000,
+                        'catatan_belanja' => 'Kampanye gizi & stunting, edukasi PHBS, serta aksi peduli disabilitas.',
+                    ],
+                    [
+                        'nama_kegiatan' => 'H. Pramuka SIGAP – Sosialisasi Kesiapsiagaan dan Mitigasi Bencana',
+                        'waktu' => 'Juli–September 2026',
+                        'lokasi' => 'Kota Bandung, Kabupaten Bogor, dan Kabupaten Sukabumi',
+                        'wilayah' => 'Kabupaten Bogor',
+                        'peserta' => '150 orang',
+                        'nominal' => 99_220_000,
+                        'catatan_belanja' => 'Kampanye PRB, edukasi Sekolah Aman Bencana, dan pembinaan desa siaga berbasis gugus depan.',
+                    ],
+                    [
+                        'nama_kegiatan' => 'I. Pramuka SIGAP – Peningkatan Kapasitas Relawan / Jabar Scout Rescue',
+                        'waktu' => 'Juli–September 2026',
+                        'lokasi' => 'Kabupaten Garut, Kabupaten Tasikmalaya, dan Kota Bandung',
+                        'wilayah' => 'Kabupaten Tasikmalaya',
+                        'peserta' => '100 orang',
+                        'nominal' => 57_772_000,
+                        'catatan_belanja' => 'Pelatihan pertolongan pertama & evakuasi dasar (Rescue Dasar) serta pendataan relawan.',
+                    ],
+                    [
+                        'nama_kegiatan' => 'J. Pramuka SIGAP – Pengadaan dan Penyiapan Rescue',
+                        'waktu' => 'Juni–Juli 2026',
+                        'lokasi' => 'Kwarda Jawa Barat',
+                        'wilayah' => 'Kota Bandung',
+                        'peserta' => 'Tim Jabar Scout Rescue',
+                        'nominal' => 29_520_000,
+                        'catatan_belanja' => 'Pengadaan APD rescue, perlengkapan evakuasi dasar, dan paket logistik siaga (Pramuka Siaga Kit).',
+                    ],
+                    [
+                        'nama_kegiatan' => 'K. Pramuka SIGAP – Kegiatan Tanggap Darurat Bencana',
+                        'waktu' => 'Mei–Desember 2026',
+                        'lokasi' => 'Kabupaten Bandung dan Kabupaten Bandung Barat',
+                        'wilayah' => 'Kabupaten Bandung',
+                        'peserta' => '150 orang',
+                        'nominal' => 63_448_000,
+                        'catatan_belanja' => 'Dukungan evakuasi saat bencana dan dukungan dapur umum.',
+                    ],
+                ],
+            ],
+        ];
 
         foreach ($programs as $progData) {
             $bidang = $bidangs->get($progData['bidang_kode']);
