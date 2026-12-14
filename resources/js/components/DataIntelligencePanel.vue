@@ -181,6 +181,12 @@ async function approveReport() {
     }
 }
 
+function downloadReportPdf() {
+    if (!selectedReport.value) return;
+    window.open(`${props.apiPrefix}/intelligence/${selectedReport.value.id}/pdf`, '_blank');
+    toast.success('Mengunduh PDF Laporan', `Annual Performance Report TA ${selectedReport.value.tahun} (.pdf) sedang diunduh.`);
+}
+
 async function submitKoordinasi() {
     processing.value = true;
     try {
@@ -418,6 +424,13 @@ onMounted(fetchAll);
                             </p>
                         </div>
                         <div class="flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                @click="downloadReportPdf"
+                                class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition"
+                            >
+                                Download PDF
+                            </button>
                             <button
                                 type="button"
                                 @click="saveReview"

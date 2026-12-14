@@ -47,8 +47,8 @@ async function fetchEvaluasi(year, notify = false) {
 }
 
 function printAnnualReport() {
-    toast.info('Menyiapkan Annual Report PDF', `Membuka dialog cetak laporan tahun ${selectedYear.value}...`);
-    window.print();
+    window.open(`/api/admin/evaluasi-laporan/pdf?tahun=${selectedYear.value}`, '_blank');
+    toast.success('Mengunduh Annual Report PDF', `Laporan tahun ${selectedYear.value} beserta grafik statistik sedang diunduh.`);
 }
 
 onMounted(() => fetchEvaluasi(selectedYear.value, false));
@@ -95,7 +95,7 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
                         @click="printAnnualReport"
                         class="rounded-xl bg-purple-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-purple-800 transition"
                     >
-                        Cetak Annual Report PDF
+                        Download Annual Report PDF
                     </button>
                 </div>
             </div>
@@ -125,6 +125,49 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
                     <p class="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
                         {{ evaluasi.annual_review.penyerapan_anggaran }}%
                     </p>
+                </div>
+            </div>
+
+            <!-- Grafik Statistik Keuangan vs Fisik per Bidang -->
+            <div v-if="evaluasi?.annual_review?.bidang_chart?.length" class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">
+                            Grafik Statistik: Serapan Keuangan vs Progres Fisik per Bidang ({{ selectedYear }})
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            Perbandingan persentase serapan anggaran (ungu) dan capaian fisik pelaksanaan (hitam/slate).
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs text-slate-600">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-purple-700" /> Serapan (%)</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-slate-900" /> Progres Fisik (%)</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <div v-for="b in evaluasi.annual_review.bidang_chart" :key="b.kode" class="rounded-xl border border-slate-100 bg-slate-50/50 p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                            <span class="font-bold text-slate-900 truncate">{{ b.kode }} · {{ b.nama }}</span>
+                            <span class="text-[11px] text-slate-500 shrink-0 tabular-nums">{{ b.kegiatan_count }} keg</span>
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="flex items-center gap-2 text-[11px]">
+                                <span class="w-16 text-purple-700 font-semibold">Serapan</span>
+                                <div class="flex-1 h-2 rounded-full bg-slate-200/80 overflow-hidden">
+                                    <div class="h-full rounded-full bg-purple-700" :style="{ width: `${b.serapan_persen}%` }" />
+                                </div>
+                                <span class="w-10 text-right font-semibold text-purple-700 tabular-nums">{{ b.serapan_persen }}%</span>
+                            </div>
+                            <div class="flex items-center gap-2 text-[11px]">
+                                <span class="w-16 text-slate-700 font-semibold">Fisik</span>
+                                <div class="flex-1 h-2 rounded-full bg-slate-200/80 overflow-hidden">
+                                    <div class="h-full rounded-full bg-slate-900" :style="{ width: `${b.progres_fisik_persen}%` }" />
+                                </div>
+                                <span class="w-10 text-right font-semibold text-slate-900 tabular-nums">{{ b.progres_fisik_persen }}%</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 

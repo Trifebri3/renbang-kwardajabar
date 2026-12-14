@@ -634,12 +634,22 @@ class MultiRoleAccessTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', 'approved');
 
-        // Layer 4: Evaluasi & Laporan displays approved report
+        // Layer 4: Evaluasi & Laporan displays approved report & downloads PDF with charts
         $this->actingAs($admin)
             ->getJson('/api/admin/evaluasi-laporan?tahun=2026')
             ->assertOk()
             ->assertJsonPath('annual_review.is_approved', true)
             ->assertJsonPath('annual_review.components.executive_summary', 'Ringkasan tervalidasi TA 2026.');
+
+        $this->actingAs($superAdmin)
+            ->get("/api/super-admin/intelligence/{$reportId}/pdf")
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        $this->actingAs($admin)
+            ->get('/api/admin/evaluasi-laporan/pdf?tahun=2026')
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
     }
 
     public function test_super_admin_can_impersonate_any_account_and_leave_impersonation(): void

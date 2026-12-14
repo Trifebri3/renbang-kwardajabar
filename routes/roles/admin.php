@@ -29,6 +29,7 @@ Route::middleware(['auth:sanctum', 'role:admin,super_admin'])
         Route::delete('/perencanaan/kegiatan/{kegiatan}', [PerencanaanController::class, 'destroyKegiatan'])->name('perencanaan.kegiatan.destroy');
 
         Route::get('/evaluasi-laporan', EvaluasiLaporanController::class)->name('evaluasi-laporan');
+        Route::get('/evaluasi-laporan/pdf', [EvaluasiLaporanController::class, 'downloadPdf'])->name('evaluasi-laporan.pdf');
 
         Route::get('/operator', [OperatorController::class, 'index'])->name('operator');
         Route::put('/operator/kegiatan/{kegiatan}', [OperatorController::class, 'updateKegiatan'])->name('operator.kegiatan.update');
@@ -45,4 +46,5 @@ Route::middleware(['auth:sanctum', 'role:admin,super_admin'])
         Route::post('/intelligence/generate', [IntelligenceController::class, 'generate'])->name('intelligence.generate');
         Route::put('/intelligence/{report}', [IntelligenceController::class, 'update'])->name('intelligence.update');
         Route::post('/intelligence/{report}/approve', [IntelligenceController::class, 'approve'])->name('intelligence.approve');
+        Route::get('/intelligence/{report}/pdf', [IntelligenceController::class, 'downloadPdf'])->name('intelligence.pdf');
     });

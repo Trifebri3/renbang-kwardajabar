@@ -51,6 +51,7 @@ Route::middleware(['auth:sanctum', 'role:super_admin'])
         Route::post('/intelligence/generate', [IntelligenceController::class, 'generate'])->name('intelligence.generate');
         Route::put('/intelligence/{report}', [IntelligenceController::class, 'update'])->name('intelligence.update');
         Route::post('/intelligence/{report}/approve', [IntelligenceController::class, 'approve'])->name('intelligence.approve');
+        Route::get('/intelligence/{report}/pdf', [IntelligenceController::class, 'downloadPdf'])->name('intelligence.pdf');
 
         Route::get('/koordinasi', [KoordinasiController::class, 'index'])->name('koordinasi.index');
         Route::post('/koordinasi', [KoordinasiController::class, 'store'])->name('koordinasi.store');

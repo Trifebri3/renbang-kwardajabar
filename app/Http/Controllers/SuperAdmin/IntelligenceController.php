@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\IntelligenceReport;
 use App\Models\Periode;
 use App\Services\DataIntelligenceService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 
 class IntelligenceController extends Controller
@@ -123,5 +125,39 @@ class IntelligenceController extends Controller
             'message' => "Laporan TA {$report->tahun} resmi disetujui (Approved) dan dipublikasikan ke Dashboard Evaluasi.",
             'data' => $report,
         ]);
+    }
+
+    public function downloadPdf(IntelligenceReport $report): Response
+    {
+        $report->load(['approver:id,name']);
+
+        $logoPath = public_path('logo.png');
+        $logoBase64 = file_exists($logoPath)
+            ? 'data:image/png;base64,' . base64_encode((string) file_get_contents($logoPath))
+            : null;
+
+        $pdf = Pdf::loadView('pdf.annual-report', [
+            'judul' => $report->judul,
+            'status' => $report->status,
+            'snapshot' => $report->raw_snapshot ?? [],
+            'approverName' => $report->approver?->name,
+            'approvedAt' => $report->approved_at?->format('d M Y H:i'),
+            'catatanValidasi' => $report->catatan_validasi,
+            'logoBase64' => $logoBase64,
+            'components' => [
+                'executive_summary' => $report->executive_summary,
+                'strategic_achievement' => $report->strategic_achievement,
+                'financial_performance' => $report->financial_performance,
+                'program_performance' => $report->program_performance,
+                'challenges_findings' => $report->challenges_findings,
+                'strategic_recommendations' => $report->strategic_recommendations,
+                'next_year_planning' => $report->next_year_planning,
+                'cross_program_analysis' => $report->cross_program_analysis ?? [],
+            ],
+        ])->setPaper('a4', 'portrait');
+
+        $filename = "Annual-Performance-Report-TA-{$report->tahun}.pdf";
+
+        return $pdf->download($filename);
     }
 }

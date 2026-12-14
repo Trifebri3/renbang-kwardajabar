@@ -8,8 +8,10 @@ use App\Models\IntelligenceReport;
 use App\Models\Periode;
 use App\Models\RencanaProgram;
 use App\Services\DataIntelligenceService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class EvaluasiLaporanController extends Controller
 {
@@ -71,6 +73,7 @@ class EvaluasiLaporanController extends Controller
                 'program_dievaluasi' => $consolidated['total_program'] ?? 0,
                 'rata_rata_ketercapaian' => $consolidated['progres_fisik_persen'] ?? 0,
                 'penyerapan_anggaran' => $consolidated['serapan_persen'] ?? 0,
+                'bidang_chart' => $consolidated['bidang_breakdown'] ?? [],
                 'components' => $approvedReport ? [
                     'executive_summary' => $approvedReport->executive_summary,
                     'strategic_achievement' => $approvedReport->strategic_achievement,
@@ -84,5 +87,50 @@ class EvaluasiLaporanController extends Controller
             ],
             'reports' => $reports,
         ]);
+    }
+
+    public function downloadPdf(Request $request, DataIntelligenceService $intelligence): Response
+    {
+        $activePeriode = Periode::query()->with('renstra')->where('is_active', true)->first()
+            ?? Periode::query()->with('renstra')->latest('id')->first();
+
+        $year = (int) $request->query('tahun', 2026);
+
+        $approvedReport = IntelligenceReport::query()
+            ->with(['approver:id,name'])
+            ->when($activePeriode, fn ($q) => $q->where('periode_id', $activePeriode->id))
+            ->where('tahun', $year)
+            ->where('status', 'approved')
+            ->latest('approved_at')
+            ->first();
+
+        $report = $approvedReport ?? $intelligence->generateReport($activePeriode, $year, $request->user()?->id);
+
+        $logoPath = public_path('logo.png');
+        $logoBase64 = file_exists($logoPath)
+            ? 'data:image/png;base64,' . base64_encode((string) file_get_contents($logoPath))
+            : null;
+
+        $pdf = Pdf::loadView('pdf.annual-report', [
+            'judul' => $report->judul,
+            'status' => $report->status,
+            'snapshot' => $report->raw_snapshot ?? [],
+            'approverName' => $report->approver?->name,
+            'approvedAt' => $report->approved_at?->format('d M Y H:i'),
+            'catatanValidasi' => $report->catatan_validasi,
+            'logoBase64' => $logoBase64,
+            'components' => [
+                'executive_summary' => $report->executive_summary,
+                'strategic_achievement' => $report->strategic_achievement,
+                'financial_performance' => $report->financial_performance,
+                'program_performance' => $report->program_performance,
+                'challenges_findings' => $report->challenges_findings,
+                'strategic_recommendations' => $report->strategic_recommendations,
+                'next_year_planning' => $report->next_year_planning,
+                'cross_program_analysis' => $report->cross_program_analysis ?? [],
+            ],
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download("Annual-Performance-Report-TA-{$year}.pdf");
     }
 }
