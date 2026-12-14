@@ -63,7 +63,10 @@ const groupedMonitoringKegiatan = computed(() => {
     const groups = [];
     const map = {};
     allMonitoringKegiatan.value.forEach((k) => {
-        const key = k.bidang || 'Bidang';
+        const progName = (k.nama_program || '').toUpperCase();
+        const key = progName.startsWith('XIV.') || progName.startsWith('XV.')
+            ? 'Sekretariat & Keuangan (Unsur Sekretaris & Bendahara)'
+            : (k.bidang || 'Bidang');
         if (!map[key]) {
             map[key] = {
                 bidang: key,
@@ -863,19 +866,22 @@ onMounted(() => fetchMonitoring(false));
                         </thead>
                         <template v-for="(group, gIdx) in groupedMonitoringKegiatan" :key="`group-${group.bidang}`">
                             <tbody>
-                                <tr :class="gIdx > 0 ? 'border-t-4 border-slate-200' : ''" class="bg-slate-100/90 border-b border-slate-200">
-                                    <td colspan="6" class="py-2.5 px-5">
+                                <tr :class="gIdx > 0 ? 'border-t-4 border-slate-300' : ''" class="bg-purple-50/80 border-b border-purple-200/80 border-l-4 border-l-purple-700">
+                                    <td colspan="6" class="py-3 px-5">
                                         <div class="flex flex-wrap items-center justify-between gap-2">
                                             <div class="flex items-center gap-2.5">
-                                                <span class="w-2 h-2 rounded-full bg-purple-700"></span>
-                                                <span class="text-xs font-bold text-slate-900">{{ group.bidang }}</span>
-                                                <span class="rounded-full bg-white border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                                                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-purple-700 text-white text-[11px] font-bold">
+                                                    {{ gIdx + 1 }}
+                                                </span>
+                                                <span class="text-sm font-bold text-slate-900">{{ group.bidang }}</span>
+                                                <span class="rounded-full bg-white border border-purple-200 px-2.5 py-0.5 text-[11px] font-semibold text-purple-800">
                                                     {{ group.items.length }} kegiatan
                                                 </span>
                                             </div>
-                                            <div class="text-[11px] text-slate-600 tabular-nums">
-                                                Total Pagu: <strong class="text-slate-900">{{ formatRupiah(group.total_pagu) }}</strong> ·
-                                                Serapan: <strong class="text-purple-700">{{ formatRupiah(group.total_serap) }}</strong>
+                                            <div class="text-xs text-slate-700 tabular-nums">
+                                                Serapan / Pagu: <strong class="text-purple-700">{{ formatRupiah(group.total_serap) }}</strong>
+                                                <span class="text-slate-400 mx-1">/</span>
+                                                <strong class="text-slate-900">{{ formatRupiah(group.total_pagu) }}</strong>
                                             </div>
                                         </div>
                                     </td>
