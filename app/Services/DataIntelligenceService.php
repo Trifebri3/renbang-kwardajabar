@@ -240,22 +240,36 @@ class DataIntelligenceService
             ->values()
             ->all();
 
-        $byWilayah = $allKegiatans
-            ->groupBy(function ($k) {
-                $w = trim((string) $k->wilayah);
+        $resolver = app(JabarGeoResolver::class);
+        $wilayahCounts = [];
+        foreach ($allKegiatans as $k) {
+            $rawW = trim((string) $k->wilayah);
+            $rawL = trim((string) $k->lokasi);
+            if ($rawW === '' && $rawL === '') {
+                $names = ['Belum Ditentukan'];
+            } else {
+                $names = array_map(
+                    fn ($loc) => $loc['regency'],
+                    $resolver->extractLocations($rawW, $rawL),
+                );
+            }
 
-                return $w !== '' ? $w : 'Belum Ditentukan';
-            })
-            ->map(fn ($items, $wilayah) => [
-                'wilayah' => $wilayah,
-                'kegiatan_count' => $items->count(),
-                'pagu' => (int) $items->sum('bantuan_nphd'),
-                'serapan' => (int) $items->sum('realisasi_serap'),
-            ])
-            ->sortByDesc('kegiatan_count')
-            ->values()
-            ->take(10)
-            ->all();
+            foreach ($names as $name) {
+                if (! isset($wilayahCounts[$name])) {
+                    $wilayahCounts[$name] = [
+                        'wilayah' => $name,
+                        'kegiatan_count' => 0,
+                        'pagu' => 0,
+                        'serapan' => 0,
+                    ];
+                }
+                $wilayahCounts[$name]['kegiatan_count']++;
+                $wilayahCounts[$name]['pagu'] += (int) $k->bantuan_nphd;
+                $wilayahCounts[$name]['serapan'] += (int) $k->realisasi_serap;
+            }
+        }
+        usort($wilayahCounts, fn ($a, $b) => $b['kegiatan_count'] <=> $a['kegiatan_count']);
+        $byWilayah = array_slice(array_values($wilayahCounts), 0, 10);
 
         $months = [
             'Januari' => 0, 'Februari' => 0, 'Maret' => 0, 'April' => 0,
