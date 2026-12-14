@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\SuperAdmin;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Bidang;
 use App\Models\BidangMember;
 use App\Models\Periode;
 use App\Models\SubBidang;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +37,7 @@ class BidangController extends Controller
         }
 
         $query = (clone $baseQuery)
-            ->with(['subBidangs', 'members.subBidang'])
+            ->with(['user:id,name,email,role', 'subBidangs', 'members.subBidang'])
             ->withCount(['subBidangs', 'members'])
             ->orderBy('id');
 
@@ -68,7 +70,7 @@ class BidangController extends Controller
 
     public function show(Bidang $bidang): JsonResponse
     {
-        $bidang->load(['subBidangs', 'members.subBidang'])
+        $bidang->load(['user:id,name,email,role', 'subBidangs', 'members.subBidang'])
             ->loadCount(['subBidangs', 'members']);
 
         return response()->json([
@@ -79,6 +81,7 @@ class BidangController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $this->validatePayload($request);
+        $accountPayload = $this->validateOptionalAccount($request);
 
         if ($request->hasFile('banner')) {
             $validated['banner_path'] = $request->file('banner')->store('bidang/banners', 'public');
@@ -87,11 +90,27 @@ class BidangController extends Controller
             $validated['logo_path'] = $request->file('logo')->store('bidang/logos', 'public');
         }
 
-        $bidang = Bidang::create($validated);
-        $bidang->load(['subBidangs', 'members.subBidang'])->loadCount(['subBidangs', 'members']);
+        $bidang = DB::transaction(function () use ($validated, $accountPayload): Bidang {
+            $bidang = Bidang::create($validated);
+
+            if ($accountPayload !== null) {
+                $this->syncBidangAccount(
+                    $bidang,
+                    $accountPayload['akun_email'],
+                    $accountPayload['akun_nama'] ?: ($bidang->penanggung_jawab ?: $bidang->nama),
+                    $accountPayload['akun_password'],
+                );
+            }
+
+            return $bidang;
+        });
+
+        $bidang->load(['user:id,name,email,role', 'subBidangs', 'members.subBidang'])->loadCount(['subBidangs', 'members']);
 
         return response()->json([
-            'message' => "Bidang {$bidang->nama} berhasil dibuat.",
+            'message' => $accountPayload !== null
+                ? "Bidang {$bidang->nama} & akun akses ({$bidang->user?->email}) berhasil dibuat."
+                : "Bidang {$bidang->nama} berhasil dibuat.",
             'data' => $bidang,
         ], 201);
     }
@@ -99,6 +118,7 @@ class BidangController extends Controller
     public function update(Request $request, Bidang $bidang): JsonResponse
     {
         $validated = $this->validatePayload($request, $bidang);
+        $accountPayload = $this->validateOptionalAccount($request, $bidang);
 
         if ($request->hasFile('banner')) {
             if ($bidang->banner_path) {
@@ -113,8 +133,20 @@ class BidangController extends Controller
             $validated['logo_path'] = $request->file('logo')->store('bidang/logos', 'public');
         }
 
-        $bidang->update($validated);
-        $bidang->load(['subBidangs', 'members.subBidang'])->loadCount(['subBidangs', 'members']);
+        DB::transaction(function () use ($bidang, $validated, $accountPayload): void {
+            $bidang->update($validated);
+
+            if ($accountPayload !== null) {
+                $this->syncBidangAccount(
+                    $bidang,
+                    $accountPayload['akun_email'],
+                    $accountPayload['akun_nama'] ?: ($bidang->penanggung_jawab ?: $bidang->nama),
+                    $accountPayload['akun_password'],
+                );
+            }
+        });
+
+        $bidang->load(['user:id,name,email,role', 'subBidangs', 'members.subBidang'])->loadCount(['subBidangs', 'members']);
 
         return response()->json([
             'message' => "Bidang {$bidang->nama} berhasil diperbarui.",
@@ -259,6 +291,92 @@ class BidangController extends Controller
             'message' => "{$copied} struktur Bidang & Sub-Bidang berhasil disalin ke periode tujuan.",
             'copied' => $copied,
         ]);
+    }
+
+    public function saveAccount(Request $request, Bidang $bidang): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['nullable', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($bidang->user_id),
+            ],
+            'password' => ['nullable', 'string', 'min:6', 'max:100'],
+        ]);
+
+        $user = DB::transaction(fn () => $this->syncBidangAccount(
+            $bidang,
+            $validated['email'],
+            $validated['name'] ?: ($bidang->penanggung_jawab ?: $bidang->nama),
+            $validated['password'] ?? null,
+        ));
+
+        $bidang->load(['user:id,name,email,role', 'subBidangs', 'members.subBidang'])->loadCount(['subBidangs', 'members']);
+
+        return response()->json([
+            'message' => "Akun akses Bidang {$bidang->kode} ({$user->email}) berhasil disimpan.",
+            'data' => $bidang,
+        ]);
+    }
+
+    /**
+     * @return array{akun_email: string, akun_nama: ?string, akun_password: ?string}|null
+     */
+    private function validateOptionalAccount(Request $request, ?Bidang $bidang = null): ?array
+    {
+        if (! $request->boolean('buat_akun')) {
+            return null;
+        }
+
+        $validated = $request->validate([
+            'akun_email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($bidang?->user_id),
+            ],
+            'akun_nama' => ['nullable', 'string', 'max:255'],
+            'akun_password' => ['nullable', 'string', 'min:6', 'max:100'],
+        ]);
+
+        return [
+            'akun_email' => strtolower(trim($validated['akun_email'])),
+            'akun_nama' => isset($validated['akun_nama']) ? trim((string) $validated['akun_nama']) : null,
+            'akun_password' => $validated['akun_password'] ?? null,
+        ];
+    }
+
+    private function syncBidangAccount(Bidang $bidang, string $email, string $name, ?string $password): User
+    {
+        $email = strtolower(trim($email));
+        $user = $bidang->user;
+
+        if ($user) {
+            $updates = [
+                'name' => $name,
+                'email' => $email,
+            ];
+            if ($password) {
+                $updates['password'] = $password;
+            }
+            $user->update($updates);
+
+            return $user;
+        }
+
+        $user = User::create([
+            'name' => $name,
+            'email' => $email,
+            'password' => $password ?: 'password123',
+            'role' => UserRole::Bidang,
+            'email_verified_at' => now(),
+        ]);
+
+        $bidang->update(['user_id' => $user->id]);
+
+        return $user;
     }
 
     /**

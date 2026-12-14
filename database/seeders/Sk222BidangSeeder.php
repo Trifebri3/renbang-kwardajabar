@@ -2,8 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Enums\UserRole;
 use App\Models\Bidang;
 use App\Models\Periode;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class Sk222BidangSeeder extends Seeder
@@ -263,6 +265,27 @@ class Sk222BidangSeeder extends Seeder
             if (! $bidang) {
                 continue;
             }
+
+            // Buat akun akses login khusus untuk Bidang ini
+            $candidateEmail = strtolower(trim((string) ($bidang->email ?: strtolower($bidang->kode) . '@kwardajabar.id')));
+            $existingOtherRole = User::query()
+                ->where('email', $candidateEmail)
+                ->where('role', '!=', UserRole::Bidang->value)
+                ->exists();
+            $loginEmail = $existingOtherRole
+                ? 'bidang.' . strtolower($bidang->kode) . '@kwardajabar.id'
+                : $candidateEmail;
+
+            $account = User::updateOrCreate(
+                ['email' => $loginEmail],
+                [
+                    'name' => $bidang->penanggung_jawab ?: $bidang->nama,
+                    'password' => 'password123',
+                    'role' => UserRole::Bidang,
+                    'email_verified_at' => now(),
+                ],
+            );
+            $bidang->update(['user_id' => $account->id]);
 
             // Reset & seed real structure from SK Kwarnas 222/2025 cleanly
             $bidang->members()->delete();

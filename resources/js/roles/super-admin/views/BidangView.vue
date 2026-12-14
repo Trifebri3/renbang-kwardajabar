@@ -40,6 +40,16 @@ const form = reactive({
     deskripsi: '',
     warna: 'teal',
     is_active: true,
+    buat_akun: true,
+    akun_email: '',
+    akun_nama: '',
+    akun_password: '',
+});
+
+const accountForm = reactive({
+    email: '',
+    name: '',
+    password: '',
 });
 
 const subForm = reactive({
@@ -153,6 +163,10 @@ function resetForm() {
     form.deskripsi = '';
     form.warna = 'teal';
     form.is_active = true;
+    form.buat_akun = true;
+    form.akun_email = '';
+    form.akun_nama = '';
+    form.akun_password = '';
     bannerFile.value = null;
     logoFile.value = null;
     bannerPreview.value = null;
@@ -177,6 +191,10 @@ function openEditModal(item) {
     form.deskripsi = item.deskripsi || '';
     form.warna = item.warna || 'teal';
     form.is_active = Boolean(item.is_active);
+    form.buat_akun = Boolean(item.user);
+    form.akun_email = item.user?.email || item.email || '';
+    form.akun_nama = item.user?.name || item.penanggung_jawab || item.nama || '';
+    form.akun_password = '';
     bannerFile.value = null;
     logoFile.value = null;
     bannerPreview.value = item.banner_url || null;
@@ -216,6 +234,14 @@ async function handleSubmit() {
     payload.append('deskripsi', form.deskripsi || '');
     payload.append('warna', form.warna);
     payload.append('is_active', form.is_active ? '1' : '0');
+    payload.append('buat_akun', form.buat_akun ? '1' : '0');
+    if (form.buat_akun) {
+        payload.append('akun_email', form.akun_email || form.email || '');
+        payload.append('akun_nama', form.akun_nama || form.penanggung_jawab || form.nama || '');
+        if (form.akun_password) {
+            payload.append('akun_password', form.akun_password);
+        }
+    }
 
     if (bannerFile.value) payload.append('banner', bannerFile.value);
     if (logoFile.value) payload.append('logo', logoFile.value);
@@ -245,6 +271,32 @@ async function handleSubmit() {
         } else {
             toast.error('Gagal menyimpan bidang', error.response?.data?.message || 'Terjadi kesalahan.');
         }
+    } finally {
+        saving.value = false;
+    }
+}
+
+function openDetailBidang(item) {
+    activeBidang.value = item;
+    accountForm.email = item.user?.email || item.email || '';
+    accountForm.name = item.user?.name || item.penanggung_jawab || item.nama || '';
+    accountForm.password = '';
+}
+
+async function saveBidangAccount() {
+    if (!activeBidang.value) return;
+    saving.value = true;
+    try {
+        const { data } = await api.post(`/api/super-admin/bidang/${activeBidang.value.id}/akun`, accountForm);
+        toast.success('Akun Akses Disimpan', data.message);
+        activeBidang.value = data.data;
+        accountForm.password = '';
+        await fetchBidangs();
+    } catch (error) {
+        const firstMsg = error.response?.data?.errors
+            ? Object.values(error.response.data.errors)[0]?.[0]
+            : error.response?.data?.message;
+        toast.error('Gagal menyimpan akun akses', firstMsg || 'Periksa kembali email dan password.');
     } finally {
         saving.value = false;
     }
@@ -434,6 +486,67 @@ onMounted(fetchBidangs);
                         <strong class="text-slate-800">Tupoksi:</strong> {{ activeBidang.deskripsi }}
                     </p>
                 </div>
+            </div>
+
+            <!-- Akun Akses Login Bidang -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">
+                            Akun Akses Login Bidang
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            Akun ini digunakan oleh pengurus {{ activeBidang.kode }} untuk login ke workspace Bidang.
+                        </p>
+                    </div>
+                    <span
+                        class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold self-start sm:self-auto"
+                        :class="activeBidang.user ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'"
+                    >
+                        {{ activeBidang.user ? `Aktif · ${activeBidang.user.email}` : 'Belum Ada Akun' }}
+                    </span>
+                </div>
+
+                <form @submit.prevent="saveBidangAccount" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end bg-slate-50/80 rounded-xl p-4 border border-slate-100">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Email Login *</label>
+                        <input
+                            v-model="accountForm.email"
+                            type="email"
+                            required
+                            placeholder="bidang@kwardajabar.id"
+                            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                        />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Akun</label>
+                        <input
+                            v-model="accountForm.name"
+                            type="text"
+                            placeholder="Nama Pengurus / PJ"
+                            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                        />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            {{ activeBidang.user ? 'Password Baru (opsional)' : 'Password (default: password123)' }}
+                        </label>
+                        <input
+                            v-model="accountForm.password"
+                            type="password"
+                            minlength="6"
+                            :placeholder="activeBidang.user ? 'Kosongkan jika tetap' : 'Min. 6 karakter'"
+                            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                        />
+                    </div>
+                    <button
+                        type="submit"
+                        :disabled="saving"
+                        class="rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60 transition"
+                    >
+                        {{ activeBidang.user ? 'Perbarui Akun' : 'Buat Akun Akses' }}
+                    </button>
+                </form>
             </div>
 
             <!-- 2-Column Grid: Sub-Bidang & Tim/Anggota -->
@@ -705,6 +818,20 @@ onMounted(fetchBidangs);
                                 <td class="py-4 px-4 max-w-sm">
                                     <p class="font-semibold text-slate-900">{{ item.nama }}</p>
                                     <p v-if="item.deskripsi" class="text-xs text-slate-500 mt-1 line-clamp-2">{{ item.deskripsi }}</p>
+                                    <p class="mt-1.5">
+                                        <span
+                                            v-if="item.user"
+                                            class="inline-flex items-center rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-medium text-emerald-700"
+                                        >
+                                            Akun: {{ item.user.email }}
+                                        </span>
+                                        <span
+                                            v-else
+                                            class="inline-flex items-center rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-medium text-amber-700"
+                                        >
+                                            Belum ada akun akses
+                                        </span>
+                                    </p>
                                 </td>
                                 <td class="py-4 px-4 text-xs text-slate-700">
                                     <p class="font-semibold text-slate-900">{{ item.waka_bidang || '-' }}</p>
@@ -725,7 +852,7 @@ onMounted(fetchBidangs);
                                 <td class="py-4 px-6 text-right whitespace-nowrap space-x-1.5">
                                     <button
                                         type="button"
-                                        @click="activeBidang = item"
+                                        @click="openDetailBidang(item)"
                                         class="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800 transition"
                                     >
                                         Sub &amp; Tim
@@ -886,6 +1013,51 @@ onMounted(fetchBidangs);
                                 placeholder="Jelaskan tugas pokok, fungsi, dan ruang lingkup bidang ini..."
                                 class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
                             />
+                        </div>
+
+                        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                            <div class="flex items-center gap-2">
+                                <input id="buat_akun" v-model="form.buat_akun" type="checkbox" class="h-4 w-4 rounded border-slate-300" />
+                                <label for="buat_akun" class="text-sm font-semibold text-slate-800">
+                                    {{ editingId ? 'Buat / Perbarui Akun Akses Login Bidang' : 'Sekaligus Buat Akun Akses Login Bidang' }}
+                                </label>
+                            </div>
+
+                            <div v-if="form.buat_akun" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Email Login *</label>
+                                    <input
+                                        v-model="form.akun_email"
+                                        type="email"
+                                        :required="form.buat_akun"
+                                        :placeholder="form.email || 'bidang@kwardajabar.id'"
+                                        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                                    />
+                                    <p v-if="errors.akun_email" class="text-xs text-rose-600 mt-1">{{ errors.akun_email[0] }}</p>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Akun</label>
+                                    <input
+                                        v-model="form.akun_nama"
+                                        type="text"
+                                        :placeholder="form.penanggung_jawab || 'Nama Pengurus'"
+                                        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                                        {{ editingId ? 'Password Baru (opsional)' : 'Password (default: password123)' }}
+                                    </label>
+                                    <input
+                                        v-model="form.akun_password"
+                                        type="password"
+                                        minlength="6"
+                                        :placeholder="editingId ? 'Kosongkan jika tetap' : 'Min. 6 karakter'"
+                                        class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                                    />
+                                    <p v-if="errors.akun_password" class="text-xs text-rose-600 mt-1">{{ errors.akun_password[0] }}</p>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="flex items-center gap-2">

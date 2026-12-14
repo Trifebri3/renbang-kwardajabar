@@ -428,4 +428,43 @@ class MultiRoleAccessTest extends TestCase
             ->get("/api/super-admin/perencanaan/export?periode_id={$periode->id}&tahun=2026")
             ->assertOk();
     }
+
+    public function test_super_admin_can_create_and_manage_bidang_access_account(): void
+    {
+        $superAdmin = User::factory()->create(['role' => UserRole::SuperAdmin]);
+
+        $response = $this->actingAs($superAdmin)->postJson('/api/super-admin/bidang', [
+            'kode' => 'BINAMUDA',
+            'nama' => 'Bidang Pembinaan Anggota Muda',
+            'penanggung_jawab' => 'Kak Binamuda',
+            'email' => 'binamuda@kwardajabar.id',
+            'buat_akun' => true,
+            'akun_email' => 'binamuda@kwardajabar.id',
+            'akun_nama' => 'Admin Binamuda',
+            'akun_password' => 'rahasia123',
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.user.email', 'binamuda@kwardajabar.id')
+            ->assertJsonPath('data.user.name', 'Admin Binamuda');
+
+        $bidangId = $response->json('data.id');
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'binamuda@kwardajabar.id',
+            'role' => UserRole::Bidang->value,
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->postJson("/api/super-admin/bidang/{$bidangId}/akun", [
+                'email' => 'binamuda.baru@kwardajabar.id',
+                'name' => 'Admin Binamuda Baru',
+                'password' => 'baru1234',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.user.email', 'binamuda.baru@kwardajabar.id');
+
+        $bidangUser = User::where('email', 'binamuda.baru@kwardajabar.id')->firstOrFail();
+        $this->actingAs($bidangUser)->getJson('/api/bidang/dashboard')->assertOk();
+    }
 }

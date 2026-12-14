@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'periode_id',
+    'user_id',
     'kode',
     'nama',
     'singkatan',
@@ -58,6 +59,11 @@ class Bidang extends Model
     public function periode(): BelongsTo
     {
         return $this->belongsTo(Periode::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function subBidangs(): HasMany

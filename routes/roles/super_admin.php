@@ -22,6 +22,7 @@ Route::middleware(['auth:sanctum', 'role:super_admin'])
         Route::delete('/bidang/{bidang}/sub-bidang/{subBidang}', [BidangController::class, 'destroySubBidang'])->name('bidang.sub-bidang.destroy');
         Route::post('/bidang/{bidang}/anggota', [BidangController::class, 'storeMember'])->name('bidang.anggota.store');
         Route::delete('/bidang/{bidang}/anggota/{member}', [BidangController::class, 'destroyMember'])->name('bidang.anggota.destroy');
+        Route::post('/bidang/{bidang}/akun', [BidangController::class, 'saveAccount'])->name('bidang.akun.save');
 
         Route::get('/periode', [PeriodeController::class, 'index'])->name('periode.index');
         Route::post('/periode', [PeriodeController::class, 'store'])->name('periode.store');
