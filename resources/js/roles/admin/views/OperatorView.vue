@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import AdminLayout from '../layouts/AdminLayout.vue';
+import OperatorLayout from '../layouts/OperatorLayout.vue';
 import api from '@/lib/axios';
 import { useToastStore } from '@/stores/toast';
 
@@ -69,7 +69,7 @@ onMounted(() => fetchOperator(false));
 </script>
 
 <template>
-    <AdminLayout>
+    <OperatorLayout>
         <div class="space-y-6">
             <!-- Header Card -->
             <div class="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-purple-950 text-white p-5 sm:p-6 shadow-sm">
@@ -271,5 +271,5 @@ onMounted(() => fetchOperator(false));
                 </div>
             </div>
         </div>
-    </AdminLayout>
+    </OperatorLayout>
 </template>

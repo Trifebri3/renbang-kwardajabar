@@ -1,4 +1,4 @@
-﻿<script setup>
+<script setup>
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
@@ -35,13 +35,6 @@ const menuItems = [
         subtitle: 'Data, Analitik, Evaluasi & Laporan',
         icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
     },
-    {
-        name: 'admin.operator',
-        to: '/admin/operator',
-        label: 'OPERATOR',
-        subtitle: 'Dashboard Khusus Operator Renbang',
-        icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z',
-    },
 ];
 
 const currentSectionLabel = computed(() => {
@@ -54,6 +47,12 @@ const currentSectionLabel = computed(() => {
 
 function isActive(item) {
     return route.name === item.name;
+}
+
+function switchToOperator() {
+    sidebarOpen.value = false;
+    toast.info('Beralih ke Mode Operator', 'Anda masuk ke workspace khusus Operator Renbang.');
+    router.push('/admin/operator');
 }
 
 function switchToSuperAdmin() {
@@ -144,21 +143,35 @@ async function handleLogout() {
                 </RouterLink>
             </nav>
 
-            <div v-if="isSuperAdmin" class="px-3 pb-3">
+            <div class="px-3 pb-3 space-y-2">
                 <button
                     type="button"
-                    @click="switchToSuperAdmin"
+                    @click="switchToOperator"
                     class="w-full flex items-center justify-between gap-2.5 rounded-xl border border-purple-200 bg-purple-50/80 px-3 py-2.5 text-left hover:bg-purple-100/80 hover:border-purple-300 transition"
                 >
                     <div class="min-w-0">
                         <span class="block text-[10px] font-semibold uppercase tracking-wider text-purple-700">
-                            Mode Super Admin
+                            Switch Workspace
                         </span>
                         <span class="block text-xs font-bold text-slate-900 truncate mt-0.5">
-                            Kembali ke Super Admin
+                            Masuk Mode Operator
                         </span>
                     </div>
                     <svg class="w-4 h-4 text-purple-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                    </svg>
+                </button>
+
+                <button
+                    v-if="isSuperAdmin"
+                    type="button"
+                    @click="switchToSuperAdmin"
+                    class="w-full flex items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left hover:bg-slate-100 transition"
+                >
+                    <span class="text-xs font-semibold text-slate-700 truncate">
+                        Kembali ke Super Admin
+                    </span>
+                    <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M11 17l-5-5m0 0l5-5m-5 5h12" />
                     </svg>
                 </button>
@@ -204,6 +217,19 @@ async function handleLogout() {
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">
+                    <button
+                        type="button"
+                        @click="switchToOperator"
+                        title="Masuk ke Mode Operator Renbang"
+                        class="inline-flex items-center gap-2 rounded-lg border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs sm:text-sm font-medium text-purple-800 hover:bg-purple-100 hover:border-purple-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 transition"
+                    >
+                        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                        </svg>
+                        <span class="hidden sm:inline">Mode Operator</span>
+                        <span class="sm:hidden">Operator</span>
+                    </button>
+
                     <button
                         v-if="isSuperAdmin"
                         type="button"
