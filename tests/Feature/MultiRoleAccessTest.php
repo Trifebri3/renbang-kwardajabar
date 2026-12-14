@@ -468,4 +468,83 @@ class MultiRoleAccessTest extends TestCase
         $bidangUser = User::where('email', 'binamuda.baru@kwardajabar.id')->firstOrFail();
         $this->actingAs($bidangUser)->getJson('/api/bidang/dashboard')->assertOk();
     }
+
+    public function test_operator_can_input_realisasi_and_import_export_excel(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $periode = Periode::create([
+            'nama' => 'Masa Bakti 2025–2030',
+            'tahun_mulai' => 2025,
+            'tahun_selesai' => 2030,
+            'is_active' => true,
+        ]);
+        $bidang = Bidang::create([
+            'periode_id' => $periode->id,
+            'kode' => 'ORG',
+            'nama' => 'Bidang Organisasi',
+            'is_active' => true,
+        ]);
+        $program = \App\Models\RencanaProgram::create([
+            'periode_id' => $periode->id,
+            'bidang_id' => $bidang->id,
+            'tahun' => 2026,
+            'kode' => 'NPHD-I-ORG',
+            'nama_program' => 'Program Organisasi',
+            'status' => 'Ditetapkan',
+        ]);
+        $kegiatan = \App\Models\RencanaKegiatan::create([
+            'rencana_program_id' => $program->id,
+            'nama_kegiatan' => 'Rakerda 2026',
+            'peserta' => '300 Orang',
+            'anggaran_usulan' => 100000000,
+            'bantuan_nphd' => 100000000,
+            'status' => 'Ditetapkan',
+        ]);
+
+        // Direct UI update
+        $this->actingAs($admin)
+            ->putJson("/api/admin/operator/kegiatan/{$kegiatan->id}", [
+                'realisasi_serap' => 60000000,
+                'progres' => 60,
+                'capaian_peserta' => 180,
+                'status' => 'Berjalan',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.realisasi_serap', 60000000)
+            ->assertJsonPath('data.capaian_peserta', 180);
+
+        $this->assertDatabaseHas('rencana_programs', ['id' => $program->id, 'status' => 'Berjalan']);
+
+        // Template & Export
+        $this->actingAs($admin)
+            ->get('/api/admin/operator/template?tahun=2026')
+            ->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $this->actingAs($admin)
+            ->get('/api/admin/operator/export?tahun=2026')
+            ->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        // Import bulk realization
+        $csv = implode("\n", [
+            'id_kegiatan,tahun,kode_bidang,nama_kegiatan,realisasi_serap,progres,capaian_peserta,status',
+            "{$kegiatan->id},2026,ORG,Rakerda 2026,100000000,100,300,Selesai",
+        ]);
+        $file = UploadedFile::fake()->createWithContent('realisasi.csv', $csv);
+
+        $this->actingAs($admin)
+            ->post('/api/admin/operator/import', ['file' => $file])
+            ->assertOk()
+            ->assertJsonPath('result.updated', 1);
+
+        $this->assertDatabaseHas('rencana_programs', ['id' => $program->id, 'status' => 'Selesai']);
+
+        // Monitoring reflects updated realization & participant count
+        $this->actingAs($admin)
+            ->getJson('/api/admin/monitoring?tahun=2026')
+            ->assertOk()
+            ->assertJsonPath('kpi.anggaran_serapan', 100000000)
+            ->assertJsonPath('kpi.capaian_peserta', 300);
+    }
 }

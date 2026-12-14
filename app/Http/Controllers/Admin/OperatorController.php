@@ -6,18 +6,21 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Bidang;
 use App\Models\Periode;
+use App\Models\RencanaKegiatan;
 use App\Models\RencanaProgram;
 use App\Models\User;
+use App\Services\OperatorRealisasiExcelService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OperatorController extends Controller
 {
-    public function __invoke(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $activePeriode = Periode::query()->where('is_active', true)->first()
             ?? Periode::query()->latest('id')->first();
-
         $availableYears = $activePeriode
             ? range($activePeriode->tahun_mulai, $activePeriode->tahun_selesai)
             : [2025, 2026, 2027, 2028, 2029, 2030];
@@ -27,6 +30,8 @@ class OperatorController extends Controller
             $year = $availableYears[0] ?? 2026;
         }
 
+        $bidangId = $request->query('bidang_id', 'all');
+
         $bidangs = Bidang::query()
             ->with('user:id,name,email')
             ->when($activePeriode, fn ($q) => $q->where('periode_id', $activePeriode->id))
@@ -34,9 +39,10 @@ class OperatorController extends Controller
             ->get();
 
         $programs = RencanaProgram::query()
-            ->with('kegiatans')
+            ->with(['bidang:id,kode,nama', 'kegiatans'])
             ->when($activePeriode, fn ($q) => $q->where('periode_id', $activePeriode->id))
             ->where('tahun', $year)
+            ->orderBy('id')
             ->get();
 
         $programsByBidang = $programs->groupBy('bidang_id');
@@ -61,8 +67,34 @@ class OperatorController extends Controller
             ];
         })->values()->all();
 
+        $kegiatanRows = [];
+        foreach ($programs as $prog) {
+            if ($bidangId !== 'all' && is_numeric($bidangId) && (int) $bidangId !== $prog->bidang_id) {
+                continue;
+            }
+            foreach ($prog->kegiatans as $keg) {
+                $kegiatanRows[] = [
+                    'id' => $keg->id,
+                    'bidang_id' => $prog->bidang_id,
+                    'kode_bidang' => $prog->bidang?->kode ?? '-',
+                    'nama_bidang' => $prog->bidang?->nama ?? '-',
+                    'nama_program' => $prog->nama_program,
+                    'nama_kegiatan' => $keg->nama_kegiatan,
+                    'waktu' => $keg->waktu ?? '-',
+                    'lokasi' => $keg->lokasi ?? '-',
+                    'wilayah' => $keg->wilayah ?? '-',
+                    'peserta' => $keg->peserta ?? '-',
+                    'capaian_peserta' => (int) $keg->capaian_peserta,
+                    'bantuan_nphd' => (int) $keg->bantuan_nphd,
+                    'realisasi_serap' => (int) $keg->realisasi_serap,
+                    'progres' => (int) $keg->progres,
+                    'status' => $keg->status,
+                ];
+            }
+        }
+
         $totalPrograms = $programs->count();
-        $ditetapkanCount = $programs->whereIn('status', ['Ditetapkan', 'Telah Dilaksanakan'])->count();
+        $ditetapkanCount = $programs->whereIn('status', ['Ditetapkan', 'Telah Dilaksanakan', 'Selesai'])->count();
         $totalKegiatan = $programs->sum(fn (RencanaProgram $p) => $p->kegiatans->count());
         $totalNphd = (int) $programs->sum(fn (RencanaProgram $p) => $p->kegiatans->sum('bantuan_nphd'));
         $totalSerap = (int) $programs->sum(fn (RencanaProgram $p) => $p->kegiatans->sum('realisasi_serap'));
@@ -83,7 +115,7 @@ class OperatorController extends Controller
                 'tahun_selesai' => $activePeriode->tahun_selesai,
             ] : null,
             'title' => 'Dashboard Operator Renbang',
-            'description' => 'Pusat kendali operasional Renbang: kesiapan akun bidang, status program, dan kontrol data NPHD.',
+            'description' => 'Input realisasi, serapan NPHD, progres, dan capaian peserta untuk semua bidang secara langsung atau via Excel.',
             'summary' => [
                 'bidang_total' => $bidangs->count(),
                 'bidang_aktif' => $bidangs->where('is_active', true)->count(),
@@ -103,6 +135,84 @@ class OperatorController extends Controller
                 ],
             ],
             'bidang_rows' => $bidangRows,
+            'kegiatan_rows' => $kegiatanRows,
         ]);
+    }
+
+    public function updateKegiatan(
+        Request $request,
+        RencanaKegiatan $kegiatan,
+        OperatorRealisasiExcelService $excel,
+    ): JsonResponse {
+        $validated = $request->validate([
+            'realisasi_serap' => ['required', 'integer', 'min:0'],
+            'progres' => ['required', 'integer', 'min:0', 'max:100'],
+            'capaian_peserta' => ['required', 'integer', 'min:0'],
+            'status' => ['nullable', 'string', Rule::in(['Ditetapkan', 'Berjalan', 'Selesai', 'Direncanakan'])],
+        ]);
+
+        $status = $validated['status'] ?? null;
+        if (! $status) {
+            $status = $validated['progres'] >= 100
+                ? 'Selesai'
+                : ($validated['progres'] > 0 || $validated['realisasi_serap'] > 0 ? 'Berjalan' : 'Ditetapkan');
+        }
+
+        $kegiatan->update([
+            'realisasi_serap' => $validated['realisasi_serap'],
+            'progres' => $validated['progres'],
+            'capaian_peserta' => $validated['capaian_peserta'],
+            'status' => $status,
+        ]);
+
+        $excel->syncProgramStatus($kegiatan->rencana_program_id);
+
+        return response()->json([
+            'message' => "Realisasi kegiatan \"{$kegiatan->nama_kegiatan}\" berhasil disimpan.",
+            'data' => $kegiatan->fresh(),
+        ]);
+    }
+
+    public function downloadTemplate(Request $request, OperatorRealisasiExcelService $excel): StreamedResponse
+    {
+        $periode = $this->resolvePeriode();
+        $tahun = (int) $request->query('tahun', 2026);
+        $bidangId = $request->filled('bidang_id') && $request->query('bidang_id') !== 'all'
+            ? (int) $request->query('bidang_id')
+            : null;
+
+        return $excel->downloadTemplate($periode, $tahun, $bidangId);
+    }
+
+    public function exportExcel(Request $request, OperatorRealisasiExcelService $excel): StreamedResponse
+    {
+        $periode = $this->resolvePeriode();
+        $tahun = (int) $request->query('tahun', 2026);
+        $bidangId = $request->filled('bidang_id') && $request->query('bidang_id') !== 'all'
+            ? (int) $request->query('bidang_id')
+            : null;
+
+        return $excel->exportExcel($periode, $tahun, $bidangId);
+    }
+
+    public function importExcel(Request $request, OperatorRealisasiExcelService $excel): JsonResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'],
+        ]);
+
+        $periode = $this->resolvePeriode();
+        $result = $excel->importExcel($request->file('file'), $periode);
+
+        return response()->json([
+            'message' => "Import realisasi selesai: {$result['updated']} kegiatan diperbarui ({$result['skipped']} dilewati).",
+            'result' => $result,
+        ]);
+    }
+
+    private function resolvePeriode(): Periode
+    {
+        return Periode::query()->where('is_active', true)->first()
+            ?? Periode::query()->latest('id')->firstOrFail();
     }
 }

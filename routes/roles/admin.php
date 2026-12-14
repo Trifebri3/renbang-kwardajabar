@@ -25,5 +25,10 @@ Route::middleware(['auth:sanctum', 'role:admin,super_admin'])
         Route::delete('/perencanaan/kegiatan/{kegiatan}', [PerencanaanController::class, 'destroyKegiatan'])->name('perencanaan.kegiatan.destroy');
 
         Route::get('/evaluasi-laporan', EvaluasiLaporanController::class)->name('evaluasi-laporan');
-        Route::get('/operator', OperatorController::class)->name('operator');
+
+        Route::get('/operator', [OperatorController::class, 'index'])->name('operator');
+        Route::put('/operator/kegiatan/{kegiatan}', [OperatorController::class, 'updateKegiatan'])->name('operator.kegiatan.update');
+        Route::get('/operator/template', [OperatorController::class, 'downloadTemplate'])->name('operator.template');
+        Route::get('/operator/export', [OperatorController::class, 'exportExcel'])->name('operator.export');
+        Route::post('/operator/import', [OperatorController::class, 'importExcel'])->name('operator.import');
     });

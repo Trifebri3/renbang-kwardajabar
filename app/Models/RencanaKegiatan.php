@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'lokasi',
     'wilayah',
     'peserta',
+    'capaian_peserta',
     'anggaran_usulan',
     'bantuan_nphd',
     'realisasi_serap',
@@ -32,6 +33,7 @@ class RencanaKegiatan extends Model
             'bantuan_nphd' => 'integer',
             'realisasi_serap' => 'integer',
             'progres' => 'integer',
+            'capaian_peserta' => 'integer',
         ];
     }
 

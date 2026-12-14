@@ -206,6 +206,7 @@ class MonitoringController extends Controller
                         'bantuan_nphd' => (int) ($k->bantuan_nphd ?? 0),
                         'realisasi_serap' => (int) ($k->realisasi_serap ?? 0),
                         'target_peserta' => $targetPeserta,
+                        'capaian_peserta' => (int) ($k->capaian_peserta ?? 0),
                     ];
                 })->values()->all();
 
@@ -226,7 +227,7 @@ class MonitoringController extends Controller
                     'anggaran_pagu' => (int) $kegiatans->sum('bantuan_nphd'),
                     'anggaran_serapan' => (int) $kegiatans->sum('realisasi_serap'),
                     'target_peserta' => array_sum(array_column($kegiatanItems, 'target_peserta')),
-                    'capaian_peserta' => 0,
+                    'capaian_peserta' => array_sum(array_column($kegiatanItems, 'capaian_peserta')),
                     'kualitas_data' => $kCount > 0 ? 100 : 0,
                     'dataset_count' => $kCount > 0 ? 1 : 0,
                     'data_rows' => $kCount,

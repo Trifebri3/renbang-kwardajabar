@@ -1,18 +1,29 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, onMounted, reactive, ref } from 'vue';
 import OperatorLayout from '../layouts/OperatorLayout.vue';
 import api from '@/lib/axios';
 import { useToastStore } from '@/stores/toast';
 
-const router = useRouter();
 const toast = useToastStore();
 
 const operatorData = ref(null);
 const loading = ref(true);
+const saving = ref(false);
 const selectedYear = ref(2026);
+const selectedBidangId = ref('all');
+const activeTab = ref('realisasi');
 const search = ref('');
 const years = ref([2025, 2026, 2027, 2028, 2029, 2030]);
+const excelInput = ref(null);
+
+const editModalOpen = ref(false);
+const editingKegiatan = ref(null);
+const editForm = reactive({
+    realisasi_serap: 0,
+    progres: 0,
+    capaian_peserta: 0,
+    status: 'Ditetapkan',
+});
 
 function formatRupiah(amount) {
     return new Intl.NumberFormat('id-ID', {
@@ -21,6 +32,30 @@ function formatRupiah(amount) {
         maximumFractionDigits: 0,
     }).format(amount || 0);
 }
+
+function formatNumber(num) {
+    return new Intl.NumberFormat('id-ID').format(num || 0);
+}
+
+const statusClasses = {
+    Selesai: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    Berjalan: 'bg-purple-50 text-purple-700 border-purple-200',
+    Ditetapkan: 'bg-slate-100 text-slate-700 border-slate-200',
+    Direncanakan: 'bg-amber-50 text-amber-700 border-amber-200',
+};
+
+const filteredKegiatans = computed(() => {
+    const rows = operatorData.value?.kegiatan_rows || [];
+    const q = search.value.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter(
+        (k) =>
+            k.kode_bidang.toLowerCase().includes(q) ||
+            k.nama_bidang.toLowerCase().includes(q) ||
+            k.nama_program.toLowerCase().includes(q) ||
+            k.nama_kegiatan.toLowerCase().includes(q),
+    );
+});
 
 const filteredBidangs = computed(() => {
     const rows = operatorData.value?.bidang_rows || [];
@@ -39,7 +74,10 @@ async function fetchOperator(notify = false) {
     loading.value = true;
     try {
         const { data } = await api.get('/api/admin/operator', {
-            params: { tahun: selectedYear.value },
+            params: {
+                tahun: selectedYear.value,
+                bidang_id: selectedBidangId.value,
+            },
         });
         operatorData.value = data;
         if (Array.isArray(data.available_years)) {
@@ -55,14 +93,77 @@ async function fetchOperator(notify = false) {
     }
 }
 
+function openEditModal(keg) {
+    editingKegiatan.value = keg;
+    editForm.realisasi_serap = keg.realisasi_serap || 0;
+    editForm.progres = keg.progres || 0;
+    editForm.capaian_peserta = keg.capaian_peserta || 0;
+    editForm.status = keg.status || 'Ditetapkan';
+    editModalOpen.value = true;
+}
+
+async function submitRealisasi() {
+    if (!editingKegiatan.value) return;
+    saving.value = true;
+    try {
+        const { data } = await api.put(`/api/admin/operator/kegiatan/${editingKegiatan.value.id}`, editForm);
+        toast.success('Realisasi Tersimpan', data.message);
+        editModalOpen.value = false;
+        await fetchOperator(false);
+    } catch (error) {
+        const firstMsg = error.response?.data?.errors
+            ? Object.values(error.response.data.errors)[0]?.[0]
+            : error.response?.data?.message;
+        toast.error('Gagal menyimpan realisasi', firstMsg || 'Periksa kembali angka yang dimasukkan.');
+    } finally {
+        saving.value = false;
+    }
+}
+
+function buildExcelQuery() {
+    const params = new URLSearchParams();
+    params.set('tahun', String(selectedYear.value));
+    if (selectedBidangId.value !== 'all') {
+        params.set('bidang_id', String(selectedBidangId.value));
+    }
+    return params.toString();
+}
+
 function downloadTemplate() {
-    window.open('/api/admin/perencanaan/template', '_blank');
-    toast.info('Mengunduh Template Excel', 'Template input perencanaan NPHD sedang diunduh.');
+    window.open(`/api/admin/operator/template?${buildExcelQuery()}`, '_blank');
+    toast.info(
+        'Mengunduh Template Realisasi NPHD',
+        selectedBidangId.value === 'all'
+            ? 'Template berisi seluruh kegiatan NPHD semua bidang.'
+            : 'Template berisi kegiatan NPHD bidang terpilih.',
+    );
 }
 
 function exportExcel() {
-    window.open(`/api/admin/perencanaan/export?tahun=${selectedYear.value}`, '_blank');
-    toast.success('Export Excel NPHD', `Mengunduh data perencanaan tahun ${selectedYear.value}.`);
+    window.open(`/api/admin/operator/export?${buildExcelQuery()}`, '_blank');
+    toast.success('Export Realisasi NPHD', `Mengunduh laporan realisasi & ketercapaian tahun ${selectedYear.value}.`);
+}
+
+async function handleImportExcel(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    saving.value = true;
+    try {
+        const { data } = await api.post('/api/admin/operator/import', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        toast.success('Import Excel Berhasil', data.message);
+        await fetchOperator(false);
+    } catch (error) {
+        toast.error('Gagal import Excel', error.response?.data?.message || 'Pastikan format berkas .xlsx sesuai template.');
+    } finally {
+        saving.value = false;
+        if (excelInput.value) excelInput.value.value = '';
+    }
 }
 
 onMounted(() => fetchOperator(false));
@@ -76,13 +177,13 @@ onMounted(() => fetchOperator(false));
                 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                     <div>
                         <p class="text-[11px] font-semibold uppercase tracking-wider text-purple-200">
-                            Dashboard Khusus Operator · {{ operatorData?.active_periode?.nama || 'Masa Bakti 2025–2030' }}
+                            Mode Operator Terpusat · {{ operatorData?.active_periode?.nama || 'Masa Bakti 2025–2030' }}
                         </p>
                         <h1 class="text-xl sm:text-2xl font-bold mt-1">
                             {{ operatorData?.title || 'Dashboard Operator Renbang' }}
                         </h1>
                         <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-                            {{ operatorData?.description || 'Pusat kendali operasional Renbang: kesiapan akun bidang, status program, dan kontrol data NPHD.' }}
+                            {{ operatorData?.description || 'Input realisasi, serapan NPHD, progres, dan capaian peserta untuk semua bidang secara langsung atau via Excel.' }}
                         </p>
                     </div>
 
@@ -125,13 +226,14 @@ onMounted(() => fetchOperator(false));
 
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
                     <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                        Program Kerja ({{ selectedYear }})
+                        Program &amp; Kegiatan ({{ selectedYear }})
                     </p>
                     <p class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1.5 tabular-nums">
-                        {{ operatorData.summary.total_program }}
+                        {{ operatorData.summary.total_kegiatan }}
+                        <span class="text-sm font-medium text-slate-400">kegiatan</span>
                     </p>
                     <p class="text-xs text-slate-500 mt-2 tabular-nums">
-                        {{ operatorData.summary.program_ditetapkan }} ditetapkan · {{ operatorData.summary.program_direncanakan }} draft
+                        {{ operatorData.summary.total_program }} program NPHD
                     </p>
                 </div>
 
@@ -139,72 +241,194 @@ onMounted(() => fetchOperator(false));
                     <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                         Alokasi Pagu NPHD
                     </p>
-                    <p class="text-xl sm:text-2xl font-bold text-purple-700 mt-1.5 tabular-nums">
+                    <p class="text-xl sm:text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
                         {{ formatRupiah(operatorData.summary.total_nphd) }}
                     </p>
-                    <p class="text-xs text-slate-500 mt-2 tabular-nums">
-                        {{ operatorData.summary.total_kegiatan }} rincian kegiatan
+                    <p class="text-xs text-slate-500 mt-2">
+                        Plafon hibah ditetapkan
                     </p>
                 </div>
 
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
                     <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                        Realisasi &amp; Laporan
+                        Total Realisasi Serap
                     </p>
-                    <p class="text-xl sm:text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
+                    <p class="text-xl sm:text-2xl font-bold text-purple-700 mt-1.5 tabular-nums">
                         {{ formatRupiah(operatorData.summary.total_serap) }}
                     </p>
-                    <p class="text-xs text-slate-500 mt-2">
-                        {{ operatorData.summary.total_serap > 0 ? 'Laporan serapan masuk' : 'Menunggu laporan bidang' }}
+                    <p class="text-xs text-slate-500 mt-2 tabular-nums">
+                        {{
+                            operatorData.summary.total_nphd > 0
+                                ? ((operatorData.summary.total_serap / operatorData.summary.total_nphd) * 100).toFixed(1)
+                                : '0'
+                        }}% terserap · Sinkron ke Monitoring
                     </p>
                 </div>
             </div>
 
-            <!-- Aksi Cepat Operator -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <!-- Tabs -->
+            <div class="bg-white rounded-xl border border-slate-200/80 p-1.5 shadow-2xs flex flex-nowrap sm:flex-wrap overflow-x-auto gap-1">
                 <button
                     type="button"
-                    @click="router.push('/admin/monitoring')"
-                    class="text-left rounded-2xl border border-slate-200/80 bg-white p-4 hover:border-purple-300 hover:bg-purple-50/40 transition shadow-2xs"
+                    @click="activeTab = 'realisasi'"
+                    :class="[
+                        'rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0',
+                        activeTab === 'realisasi' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100',
+                    ]"
                 >
-                    <p class="text-xs font-bold text-purple-700 uppercase tracking-wider">Monitoring</p>
-                    <p class="text-sm font-semibold text-slate-900 mt-1">Monitoring Terpadu &amp; Peta</p>
-                    <p class="text-xs text-slate-500 mt-0.5">Pantau progres, IKK, dan sebaran wilayah.</p>
+                    Input Realisasi &amp; Ketercapaian ({{ filteredKegiatans.length }})
                 </button>
-
                 <button
                     type="button"
-                    @click="router.push('/admin/perencanaan')"
-                    class="text-left rounded-2xl border border-slate-200/80 bg-white p-4 hover:border-purple-300 hover:bg-purple-50/40 transition shadow-2xs"
+                    @click="activeTab = 'bidang'"
+                    :class="[
+                        'rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0',
+                        activeTab === 'bidang' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100',
+                    ]"
                 >
-                    <p class="text-xs font-bold text-purple-700 uppercase tracking-wider">Perencanaan</p>
-                    <p class="text-sm font-semibold text-slate-900 mt-1">Kelola Program &amp; RAB NPHD</p>
-                    <p class="text-xs text-slate-500 mt-0.5">Lihat/input program, kegiatan, &amp; import Excel.</p>
-                </button>
-
-                <button
-                    type="button"
-                    @click="downloadTemplate"
-                    class="text-left rounded-2xl border border-slate-200/80 bg-white p-4 hover:border-purple-300 hover:bg-purple-50/40 transition shadow-2xs"
-                >
-                    <p class="text-xs font-bold text-purple-700 uppercase tracking-wider">Template</p>
-                    <p class="text-sm font-semibold text-slate-900 mt-1">Unduh Template Excel</p>
-                    <p class="text-xs text-slate-500 mt-0.5">Format standar input perencanaan per bidang.</p>
-                </button>
-
-                <button
-                    type="button"
-                    @click="exportExcel"
-                    class="text-left rounded-2xl border border-slate-200/80 bg-white p-4 hover:border-purple-300 hover:bg-purple-50/40 transition shadow-2xs"
-                >
-                    <p class="text-xs font-bold text-purple-700 uppercase tracking-wider">Export</p>
-                    <p class="text-sm font-semibold text-slate-900 mt-1">Export NPHD {{ selectedYear }} (.xlsx)</p>
-                    <p class="text-xs text-slate-500 mt-0.5">Unduh rekap lengkap program &amp; kegiatan.</p>
+                    Kesiapan &amp; Akun Bidang ({{ filteredBidangs.length }})
                 </button>
             </div>
 
-            <!-- Tabel Kesiapan Operasional per Bidang -->
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+            <!-- TAB 1: INPUT REALISASI & EXCEL (SEMUA BIDANG) -->
+            <div v-if="activeTab === 'realisasi'" class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+                <div class="px-5 sm:px-6 py-4 border-b border-slate-100 space-y-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                        <div>
+                            <h2 class="text-sm sm:text-base font-bold text-slate-900">
+                                Input Realisasi NPHD Semua Bidang ({{ selectedYear }})
+                            </h2>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Edit langsung per kegiatan atau unduh Template Excel yang sudah berisi daftar NPHD lalu import kembali.
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button
+                                type="button"
+                                @click="downloadTemplate"
+                                class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                            >
+                                Download Template Excel
+                            </button>
+                            <button
+                                type="button"
+                                @click="exportExcel"
+                                class="rounded-xl border border-purple-200 bg-purple-50 px-3 py-2 text-xs font-semibold text-purple-800 hover:bg-purple-100 transition"
+                            >
+                                Export Excel (.xlsx)
+                            </button>
+                            <label class="cursor-pointer rounded-xl bg-purple-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-purple-800 transition">
+                                <span>{{ saving ? 'Mengimport...' : 'Import Excel Realisasi' }}</span>
+                                <input
+                                    ref="excelInput"
+                                    type="file"
+                                    accept=".xlsx,.xls,.csv"
+                                    class="hidden"
+                                    :disabled="saving"
+                                    @change="handleImportExcel"
+                                />
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <select
+                            v-model="selectedBidangId"
+                            @change="fetchOperator(false)"
+                            class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:border-purple-700 focus:outline-none"
+                        >
+                            <option value="all">Semua Bidang (Seluruh NPHD)</option>
+                            <option v-for="b in operatorData?.bidang_rows || []" :key="b.id" :value="b.id">
+                                {{ b.kode }} — {{ b.nama }}
+                            </option>
+                        </select>
+
+                        <input
+                            v-model="search"
+                            type="search"
+                            placeholder="Cari nama kegiatan, program, atau kode bidang..."
+                            class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm focus:border-purple-700 focus:outline-none"
+                        />
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <th class="py-3 px-5">Bidang</th>
+                                <th class="py-3 px-4">Kegiatan &amp; Program NPHD</th>
+                                <th class="py-3 px-4 text-right">Pagu NPHD</th>
+                                <th class="py-3 px-4 text-right">Realisasi Serap</th>
+                                <th class="py-3 px-4">Progres</th>
+                                <th class="py-3 px-4 text-center">Peserta</th>
+                                <th class="py-3 px-4 text-center">Status</th>
+                                <th class="py-3 px-5 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                            <tr v-for="k in filteredKegiatans" :key="k.id" class="hover:bg-slate-50/70 transition">
+                                <td class="py-3.5 px-5 whitespace-nowrap">
+                                    <span class="rounded-md bg-slate-900 text-white px-2 py-0.5 text-[10px] font-bold">
+                                        {{ k.kode_bidang }}
+                                    </span>
+                                </td>
+                                <td class="py-3.5 px-4 max-w-sm">
+                                    <p class="font-semibold text-slate-900">{{ k.nama_kegiatan }}</p>
+                                    <p class="text-xs text-slate-500 mt-0.5 line-clamp-1">{{ k.nama_program }}</p>
+                                </td>
+                                <td class="py-3.5 px-4 text-right font-medium text-slate-700 tabular-nums whitespace-nowrap">
+                                    {{ formatRupiah(k.bantuan_nphd) }}
+                                </td>
+                                <td class="py-3.5 px-4 text-right whitespace-nowrap tabular-nums">
+                                    <p class="font-semibold text-purple-700">{{ formatRupiah(k.realisasi_serap) }}</p>
+                                    <p class="text-[11px] text-slate-400">
+                                        {{ k.bantuan_nphd > 0 ? Math.round((k.realisasi_serap / k.bantuan_nphd) * 100) : 0 }}%
+                                    </p>
+                                </td>
+                                <td class="py-3.5 px-4 min-w-[120px]">
+                                    <div class="flex items-center gap-2">
+                                        <div class="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                            <div class="h-full rounded-full bg-purple-700" :style="{ width: `${k.progres}%` }" />
+                                        </div>
+                                        <span class="text-xs font-semibold text-slate-700 tabular-nums w-8 text-right">{{ k.progres }}%</span>
+                                    </div>
+                                </td>
+                                <td class="py-3.5 px-4 text-center text-xs tabular-nums whitespace-nowrap">
+                                    <span class="font-semibold text-slate-900">{{ formatNumber(k.capaian_peserta) }}</span>
+                                    <span class="block text-[11px] text-slate-400">{{ k.peserta }}</span>
+                                </td>
+                                <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                    <span
+                                        class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                                        :class="statusClasses[k.status] || statusClasses.Ditetapkan"
+                                    >
+                                        {{ k.status }}
+                                    </span>
+                                </td>
+                                <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                    <button
+                                        type="button"
+                                        @click="openEditModal(k)"
+                                        class="rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-800 hover:bg-purple-100 transition"
+                                    >
+                                        Input Realisasi
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr v-if="!filteredKegiatans.length">
+                                <td colspan="8" class="py-8 text-center text-xs text-slate-500">
+                                    Tidak ada kegiatan NPHD untuk filter/tahun yang dipilih.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 2: KESIAPAN & AKUN BIDANG -->
+            <div v-else class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
                 <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <h2 class="text-sm sm:text-base font-bold text-slate-900">
@@ -262,7 +486,7 @@ onMounted(() => fetchOperator(false));
                                 <td class="py-3.5 px-4 text-right font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                                     {{ formatRupiah(row.pagu_nphd) }}
                                 </td>
-                                <td class="py-3.5 px-5 sm:px-6 text-right font-semibold text-slate-600 tabular-nums whitespace-nowrap">
+                                <td class="py-3.5 px-5 sm:px-6 text-right font-semibold text-purple-700 tabular-nums whitespace-nowrap">
                                     {{ formatRupiah(row.realisasi_serap) }}
                                 </td>
                             </tr>
@@ -271,5 +495,95 @@ onMounted(() => fetchOperator(false));
                 </div>
             </div>
         </div>
+
+        <!-- MODAL INPUT REALISASI KEGIATAN -->
+        <Teleport to="body">
+            <div v-if="editModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+                <div @click="!saving && (editModalOpen = false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs" />
+
+                <div class="relative z-10 w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Input Realisasi &amp; Ketercapaian</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">{{ editingKegiatan?.kode_bidang }} · Pagu: {{ formatRupiah(editingKegiatan?.bantuan_nphd) }}</p>
+                        </div>
+                        <button type="button" @click="editModalOpen = false" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+                    </div>
+
+                    <form @submit.prevent="submitRealisasi" class="p-6 space-y-4">
+                        <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
+                            <p class="text-xs font-semibold text-slate-900">{{ editingKegiatan?.nama_kegiatan }}</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">{{ editingKegiatan?.nama_program }}</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Realisasi Serap NPHD (Rp) *</label>
+                                <input
+                                    v-model.number="editForm.realisasi_serap"
+                                    type="number"
+                                    min="0"
+                                    required
+                                    class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-purple-700 focus:outline-none"
+                                />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Progres Pelaksanaan (0–100%) *</label>
+                                <input
+                                    v-model.number="editForm.progres"
+                                    type="number"
+                                    min="0"
+                                    max="100"
+                                    required
+                                    class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-purple-700 focus:outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Capaian Peserta (Orang) *</label>
+                                <input
+                                    v-model.number="editForm.capaian_peserta"
+                                    type="number"
+                                    min="0"
+                                    required
+                                    class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-purple-700 focus:outline-none"
+                                />
+                                <p class="text-[11px] text-slate-400 mt-1">Target: {{ editingKegiatan?.peserta || '-' }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Status Pelaksanaan</label>
+                                <select
+                                    v-model="editForm.status"
+                                    class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-purple-700 focus:outline-none"
+                                >
+                                    <option value="Ditetapkan">Ditetapkan</option>
+                                    <option value="Berjalan">Berjalan</option>
+                                    <option value="Selesai">Selesai</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                            <button
+                                type="button"
+                                @click="editModalOpen = false"
+                                class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="submit"
+                                :disabled="saving"
+                                class="rounded-xl bg-purple-700 px-5 py-2 text-sm font-semibold text-white hover:bg-purple-800 disabled:opacity-60"
+                            >
+                                {{ saving ? 'Menyimpan...' : 'Simpan Realisasi' }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </Teleport>
     </OperatorLayout>
 </template>
