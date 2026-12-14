@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import AdminLayout from '../layouts/AdminLayout.vue';
 import api from '@/lib/axios';
 import { useToastStore } from '@/stores/toast';
@@ -9,6 +9,39 @@ const evaluasi = ref(null);
 const selectedYear = ref(2026);
 const years = ref([2025, 2026, 2027, 2028, 2029, 2030]);
 const loading = ref(true);
+
+function formatRupiah(amount) {
+    return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        maximumFractionDigits: 0,
+    }).format(amount || 0);
+}
+
+function formatNumber(num) {
+    return new Intl.NumberFormat('id-ID').format(num || 0);
+}
+
+const maxTrendPagu = computed(() => {
+    const rows = evaluasi.value?.annual_review?.trend_by_year || [];
+    return Math.max(1, ...rows.map((r) => Math.max(r.pagu || 0, r.serapan || 0)));
+});
+
+const comparisonInsight = computed(() => {
+    const ar = evaluasi.value?.annual_review;
+    if (!ar) return '';
+    const pagu = formatRupiah(ar.anggaran_pagu);
+    const serap = formatRupiah(ar.anggaran_serapan);
+    const dev = Number(ar.deviasi_keuangan_vs_fisik || 0);
+    const devText =
+        dev === 0
+            ? 'berimbang (0 poin deviasi)'
+            : dev > 0
+              ? `serapan keuangan lebih cepat ${dev} poin dibanding progres fisik`
+              : `progres fisik lebih cepat ${Math.abs(dev)} poin dibanding serapan keuangan`;
+
+    return `Pada TA ${selectedYear.value}, total pagu NPHD tercatat ${pagu} dengan realisasi serapan ${serap} (${ar.penyerapan_anggaran}%) dan capaian fisik pelaksanaan ${ar.rata_rata_ketercapaian}% (${ar.kegiatan_selesai}/${ar.total_kegiatan} kegiatan selesai). Perbandingan keuangan terhadap fisik saat ini ${devText}.`;
+});
 
 const statusClasses = {
     Terverifikasi: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -125,6 +158,117 @@ onMounted(() => fetchEvaluasi(selectedYear.value, false));
                     <p class="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
                         {{ evaluasi.annual_review.penyerapan_anggaran }}%
                     </p>
+                </div>
+            </div>
+
+            <!-- Grafik Perbandingan Lintas Tahun & Ringkasan Kinerja -->
+            <div v-if="evaluasi?.annual_review" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Grafik Perbandingan Antar Tahun (2025-2030) -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900">
+                                Perbandingan Pagu vs Realisasi Antar Tahun (2025–2030)
+                            </h2>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Tren alokasi anggaran NPHD dan realisasi serapan sepanjang masa bakti.
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs text-slate-600 shrink-0">
+                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-slate-900" /> Pagu</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-purple-700" /> Realisasi</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div
+                            v-for="row in evaluasi.annual_review.trend_by_year || []"
+                            :key="row.tahun"
+                            class="rounded-xl p-2.5 transition"
+                            :class="row.tahun === selectedYear ? 'bg-purple-50/70 border border-purple-200' : 'bg-slate-50/50 border border-slate-100'"
+                        >
+                            <div class="flex items-center justify-between text-xs mb-1.5">
+                                <span class="font-bold" :class="row.tahun === selectedYear ? 'text-purple-800' : 'text-slate-800'">
+                                    TA {{ row.tahun }}
+                                    <span class="font-normal text-slate-500 ml-1">({{ row.programs }} prog · {{ row.kegiatans }} keg)</span>
+                                </span>
+                                <span class="font-semibold text-slate-700 tabular-nums">
+                                    {{ formatRupiah(row.pagu) }} · Serap {{ row.serapan_persen }}%
+                                </span>
+                            </div>
+                            <div class="space-y-1">
+                                <div class="h-2 rounded-full bg-slate-200/70 overflow-hidden">
+                                    <div
+                                        class="h-full rounded-full bg-slate-900 transition-all"
+                                        :style="{ width: `${row.pagu > 0 ? Math.max(4, Math.round((row.pagu / maxTrendPagu) * 100)) : 0}%` }"
+                                    />
+                                </div>
+                                <div class="h-2 rounded-full bg-slate-200/70 overflow-hidden">
+                                    <div
+                                        class="h-full rounded-full bg-purple-700 transition-all"
+                                        :style="{ width: `${row.serapan > 0 ? Math.max(4, Math.round((row.serapan / maxTrendPagu) * 100)) : 0}%` }"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Perbandingan & Penjelasan Analitis -->
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs flex flex-col justify-between gap-4">
+                    <div class="space-y-4">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900">
+                                Analisis Perbandingan Kinerja ({{ selectedYear }})
+                            </h2>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Pemisahan indikator serapan keuangan, output fisik, dan partisipasi peserta.
+                            </p>
+                        </div>
+
+                        <div class="space-y-3 text-xs">
+                            <div>
+                                <div class="flex justify-between font-semibold mb-1">
+                                    <span class="text-purple-700">Serapan Anggaran (Keuangan)</span>
+                                    <span class="tabular-nums text-purple-700">{{ evaluasi.annual_review.penyerapan_anggaran }}%</span>
+                                </div>
+                                <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                                    <div class="h-full rounded-full bg-purple-700" :style="{ width: `${evaluasi.annual_review.penyerapan_anggaran}%` }" />
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between font-semibold mb-1">
+                                    <span class="text-slate-800">Progres Pelaksanaan (Fisik)</span>
+                                    <span class="tabular-nums text-slate-900">{{ evaluasi.annual_review.rata_rata_ketercapaian }}%</span>
+                                </div>
+                                <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                                    <div class="h-full rounded-full bg-slate-900" :style="{ width: `${evaluasi.annual_review.rata_rata_ketercapaian}%` }" />
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between font-semibold mb-1">
+                                    <span class="text-slate-700">Capaian Peserta</span>
+                                    <span class="tabular-nums text-slate-900">
+                                        {{ evaluasi.annual_review.peserta_persen }}% ({{ formatNumber(evaluasi.annual_review.capaian_peserta) }}/{{ formatNumber(evaluasi.annual_review.target_peserta) }})
+                                    </span>
+                                </div>
+                                <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                                    <div class="h-full rounded-full bg-emerald-600" :style="{ width: `${evaluasi.annual_review.peserta_persen}%` }" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-1.5">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-purple-700">
+                            Penjelasan Statistik &amp; Deviasi
+                        </p>
+                        <p class="text-xs text-slate-700 leading-relaxed">
+                            {{ comparisonInsight }}
+                        </p>
+                    </div>
                 </div>
             </div>
 
