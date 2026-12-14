@@ -196,6 +196,11 @@ function handleActionInfo(title, message) {
     toast.info(title, message);
 }
 
+function printRoadmapPdf() {
+    toast.info('Menyiapkan Cetak PDF', 'Membuka dialog cetak / simpan sebagai PDF...');
+    window.print();
+}
+
 function downloadTemplate() {
     window.open('/api/admin/perencanaan/template', '_blank');
     toast.info('Mengunduh Template Excel', 'Template berisi format input + daftar kode bidang.');
@@ -841,7 +846,7 @@ onMounted(() => fetchPerencanaan(false));
                     </div>
                     <button
                         type="button"
-                        @click="handleActionInfo('Export Roadmap PDF', `Dokumen Roadmap ${perencanaan?.active_periode?.nama || '2025–2030'} siap dicetak.`)"
+                        @click="printRoadmapPdf"
                         class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition self-start sm:self-auto shrink-0"
                     >
                         Cetak Roadmap PDF

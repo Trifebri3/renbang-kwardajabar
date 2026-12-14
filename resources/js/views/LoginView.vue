@@ -20,10 +20,7 @@ async function handleSubmit() {
     const ok = await auth.login(form);
     if (ok) {
         const defaultPath = getRoleDashboardPath(auth.user?.role);
-        const redirect = typeof route.query.redirect === 'string' && route.query.redirect !== '/dashboard'
-            ? route.query.redirect
-            : defaultPath;
-        router.push(redirect);
+        await router.replace(defaultPath);
     }
 }
 </script>
