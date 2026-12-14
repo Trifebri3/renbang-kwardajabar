@@ -11,8 +11,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Public Data Layer API for kwardajabar.id Public Portal.
- * Queries ONLY real data from REN BANG database and excludes internal financial/NPHD fields.
+ * Public Data Layer API for kwardajabar.id.
+ * Queries NPHD program & kegiatan data from RENBANG and excludes internal financial amounts.
  */
 class PublicDataController extends Controller
 {
@@ -22,23 +22,15 @@ class PublicDataController extends Controller
             ? Bidang::query()->where('is_active', true)->orderBy('kode')->orderBy('id')->pluck('nama')->values()->all()
             : [];
 
-        $years = Schema::hasTable('rencana_programs')
-            ? RencanaProgram::query()->select('tahun')->distinct()->orderBy('tahun')->pluck('tahun')->map(fn ($y) => (int) $y)->values()->all()
-            : [];
-
-        $programCount = Schema::hasTable('rencana_programs')
-            ? RencanaProgram::query()->count()
-            : 0;
-
+        $nphdPrograms = $this->nphdProgramsQuery()->get();
+        $years = $nphdPrograms->pluck('tahun')->map(fn ($y) => (int) $y)->unique()->sort()->values()->all();
         $locations = $this->buildMapLocations();
-        $beneficiaries = Schema::hasTable('rencana_kegiatans')
-            ? (int) RencanaKegiatan::query()->sum('capaian_peserta')
-            : 0;
+        $beneficiaries = (int) $nphdPrograms->flatMap->kegiatans->sum('capaian_peserta');
 
         return response()->json([
             'data' => [
                 'bidang_count' => count($bidangs),
-                'program_count' => $programCount,
+                'program_count' => $nphdPrograms->count(),
                 'location_count' => count($locations),
                 'beneficiaries_count' => $beneficiaries,
                 'years' => $years,
@@ -72,9 +64,7 @@ class PublicDataController extends Controller
         $status = $request->input('status');
         $search = $request->filled('q') ? mb_strtolower(trim($request->input('q'))) : null;
 
-        $query = RencanaProgram::query()->with(['bidang:id,nama,kode', 'kegiatans' => function ($q) {
-            $q->select(['id', 'rencana_program_id', 'nama_kegiatan', 'waktu', 'lokasi', 'wilayah', 'peserta', 'capaian_peserta', 'progres', 'status']);
-        }]);
+        $query = $this->nphdProgramsQuery();
 
         if ($year) {
             $query->where('tahun', $year);
@@ -88,7 +78,7 @@ class PublicDataController extends Controller
                 'id' => $prog->id,
                 'title' => $prog->nama_program,
                 'bidang' => $prog->bidang?->nama ?? '-',
-                'category' => $prog->kode ?? 'Program',
+                'category' => $prog->kode ?? 'NPHD',
                 'year' => (int) $prog->tahun,
                 'status' => $mappedStatus,
                 'description' => $prog->latar_belakang ?? '',
@@ -124,9 +114,7 @@ class PublicDataController extends Controller
         $year = $request->filled('year') ? (int) $request->input('year') : null;
         $status = $request->input('status');
 
-        $kegiatans = RencanaKegiatan::query()
-            ->with(['program.bidang:id,nama'])
-            ->select(['id', 'rencana_program_id', 'nama_kegiatan', 'waktu', 'lokasi', 'wilayah', 'peserta', 'capaian_peserta', 'progres', 'status'])
+        $kegiatans = $this->nphdKegiatansQuery()
             ->orderBy('id')
             ->get()
             ->map(function (RencanaKegiatan $k) {
@@ -182,7 +170,7 @@ class PublicDataController extends Controller
         }
 
         $bidangs = Bidang::query()->where('is_active', true)->orderBy('kode')->get();
-        $programs = RencanaProgram::query()->with('kegiatans:id,rencana_program_id,capaian_peserta,progres')->get();
+        $programs = $this->nphdProgramsQuery()->get();
 
         $totalBeneficiaries = $programs->sum(fn ($p) => $p->kegiatans->sum('capaian_peserta'));
         $avgCompletion = (int) round($programs->flatMap->kegiatans->avg('progres') ?? 0);
@@ -204,7 +192,7 @@ class PublicDataController extends Controller
                 'highlights' => [
                     ['label' => 'Capaian Peserta', 'value' => number_format($totalBeneficiaries, 0, ',', '.'), 'note' => 'Total peserta kegiatan'],
                     ['label' => 'Bidang Aktif', 'value' => (string) $bidangs->count(), 'note' => 'Bidang pelaksana Kwarda'],
-                    ['label' => 'Program Kerja', 'value' => (string) $programs->count(), 'note' => 'Program terdaftar di RENBANG'],
+                    ['label' => 'Program NPHD', 'value' => (string) $programs->count(), 'note' => 'Program terdaftar di RENBANG'],
                     ['label' => 'Rata-rata Progres', 'value' => $avgCompletion.'%', 'note' => 'Capaian pelaksanaan kegiatan'],
                 ],
                 'by_bidang' => $byBidang,
@@ -236,6 +224,37 @@ class PublicDataController extends Controller
         ]);
     }
 
+    private function nphdProgramsQuery()
+    {
+        if (! Schema::hasTable('rencana_programs')) {
+            return RencanaProgram::query()->whereRaw('1 = 0');
+        }
+
+        return RencanaProgram::query()
+            ->with(['bidang:id,nama,kode', 'kegiatans' => function ($q) {
+                $q->select(['id', 'rencana_program_id', 'nama_kegiatan', 'waktu', 'lokasi', 'wilayah', 'peserta', 'capaian_peserta', 'progres', 'status', 'bantuan_nphd']);
+            }])
+            ->where(function ($q) {
+                $q->where('sumber_dana', 'like', '%NPHD%')
+                    ->orWhereHas('kegiatans', fn ($kq) => $kq->where('bantuan_nphd', '>', 0));
+            });
+    }
+
+    private function nphdKegiatansQuery()
+    {
+        if (! Schema::hasTable('rencana_kegiatans')) {
+            return RencanaKegiatan::query()->whereRaw('1 = 0');
+        }
+
+        return RencanaKegiatan::query()
+            ->with(['program.bidang:id,nama'])
+            ->select(['id', 'rencana_program_id', 'nama_kegiatan', 'waktu', 'lokasi', 'wilayah', 'peserta', 'capaian_peserta', 'progres', 'status', 'bantuan_nphd'])
+            ->where(function ($q) {
+                $q->where('bantuan_nphd', '>', 0)
+                    ->orWhereHas('program', fn ($pq) => $pq->where('sumber_dana', 'like', '%NPHD%'));
+            });
+    }
+
     private function buildMapLocations(array $filters = []): array
     {
         if (! Schema::hasTable('rencana_kegiatans')) {
@@ -247,23 +266,18 @@ class PublicDataController extends Controller
         $status = $filters['status'] ?? null;
         $search = isset($filters['q']) && $filters['q'] !== '' ? mb_strtolower(trim($filters['q'])) : null;
 
-        $kegiatans = RencanaKegiatan::query()
-            ->with(['program.bidang:id,nama'])
-            ->select(['id', 'rencana_program_id', 'nama_kegiatan', 'waktu', 'lokasi', 'wilayah', 'peserta', 'capaian_peserta', 'progres', 'status'])
-            ->get();
+        $kegiatans = $this->nphdKegiatansQuery()->get();
 
         $grouped = [];
         foreach ($kegiatans as $k) {
             $wilayah = trim((string) ($k->wilayah ?: $k->lokasi));
-            if ($wilayah === '') {
-                continue;
+            $lokasi = trim((string) ($k->lokasi ?: $k->wilayah));
+            if ($wilayah === '' && $lokasi === '') {
+                $wilayah = 'Kwarda Jawa Barat (Bandung)';
+                $lokasi = 'Sekretariat Kwarda Jawa Barat';
             }
 
-            $coords = $this->resolveJabarCoordinates($wilayah);
-            if (! $coords) {
-                continue;
-            }
-
+            $coords = $this->resolveJabarCoordinates($wilayah.' '.$lokasi);
             $prog = $k->program;
             $progYear = (int) ($prog?->tahun ?? date('Y'));
             $progBidang = $prog?->bidang?->nama ?? '-';
@@ -279,19 +293,19 @@ class PublicDataController extends Controller
                 continue;
             }
             if ($search) {
-                $haystack = mb_strtolower($wilayah.' '.$k->lokasi.' '.$k->nama_kegiatan.' '.($prog?->nama_program ?? '').' '.$progBidang);
+                $haystack = mb_strtolower($wilayah.' '.$lokasi.' '.$k->nama_kegiatan.' '.($prog?->nama_program ?? '').' '.$progBidang);
                 if (! str_contains($haystack, $search)) {
                     continue;
                 }
             }
 
-            $key = mb_strtolower($wilayah);
+            $key = mb_strtolower($wilayah ?: $lokasi);
             if (! isset($grouped[$key])) {
                 $grouped[$key] = [
                     'id' => crc32($key),
-                    'name' => $k->lokasi ?: $wilayah,
-                    'district' => $k->lokasi ?: $wilayah,
-                    'regency' => $wilayah,
+                    'name' => $lokasi ?: $wilayah,
+                    'district' => $lokasi ?: $wilayah,
+                    'regency' => $wilayah ?: $lokasi,
                     'lat' => $coords[0],
                     'lng' => $coords[1],
                     'programs' => [],
@@ -302,11 +316,11 @@ class PublicDataController extends Controller
                 'id' => $k->id,
                 'title' => $prog?->nama_program ? "{$prog->nama_program} — {$k->nama_kegiatan}" : $k->nama_kegiatan,
                 'bidang' => $progBidang,
-                'category' => $prog?->kode ?? 'Kegiatan',
+                'category' => $prog?->kode ?? 'NPHD',
                 'year' => $progYear,
                 'status' => $mappedStatus,
                 'description' => $prog?->latar_belakang ?? '',
-                'impact' => $k->capaian_peserta ? "{$k->capaian_peserta} peserta tercapai (Progres {$k->progres}%)" : "Target peserta: {$k->peserta}",
+                'impact' => $k->capaian_peserta ? "{$k->capaian_peserta} peserta tercapai (Progres {$k->progres}%)" : "Sasaran peserta: {$k->peserta}",
                 'output_target' => $k->peserta ?: '-',
                 'photo' => null,
                 'articles' => [],
@@ -328,17 +342,28 @@ class PublicDataController extends Controller
         return 'Rencana';
     }
 
-    private function resolveJabarCoordinates(string $text): ?array
+    private function resolveJabarCoordinates(string $text): array
     {
         $needle = mb_strtolower($text);
         $map = [
             'bandung barat' => [-6.8652, 107.4922],
+            'lembang' => [-6.8118, 107.6177],
+            'padalarang' => [-6.8442, 107.4792],
             'kota bandung' => [-6.9175, 107.6191],
+            'cikutra' => [-6.9025, 107.6389],
+            'baleendah' => [-7.0018, 107.6258],
+            'soreang' => [-7.0253, 107.5198],
             'bandung' => [-7.0253, 107.5198],
+            'kota bekasi' => [-6.2383, 106.9756],
+            'cikarang' => [-6.2615, 107.1528],
             'bekasi' => [-6.2383, 106.9756],
+            'kota bogor' => [-6.5971, 106.8060],
+            'cibinong' => [-6.4816, 106.8540],
             'bogor' => [-6.5971, 106.8060],
             'ciamis' => [-7.3257, 108.3530],
             'cianjur' => [-6.8168, 107.1425],
+            'kota cirebon' => [-6.7320, 108.5523],
+            'sumber' => [-6.7604, 108.4789],
             'cirebon' => [-6.7320, 108.5523],
             'garut' => [-7.2165, 107.9087],
             'indramayu' => [-6.3276, 108.3249],
@@ -348,8 +373,13 @@ class PublicDataController extends Controller
             'pangandaran' => [-7.6868, 108.6500],
             'purwakarta' => [-6.5569, 107.4439],
             'subang' => [-6.5716, 107.7587],
+            'kota sukabumi' => [-6.9175, 106.9271],
+            'pelabuhanratu' => [-6.9875, 106.5514],
             'sukabumi' => [-6.9277, 106.9300],
+            'jatinangor' => [-6.9276, 107.7720],
             'sumedang' => [-6.8586, 107.9201],
+            'kota tasikmalaya' => [-7.3274, 108.2207],
+            'singaparna' => [-7.3506, 108.1112],
             'tasikmalaya' => [-7.3274, 108.2207],
             'banjar' => [-7.3698, 108.5321],
             'cimahi' => [-6.8722, 107.5425],
@@ -362,6 +392,7 @@ class PublicDataController extends Controller
             }
         }
 
-        return null;
+        // Default fallback: Sekretariat Kwarda Jawa Barat (Bandung)
+        return [-6.9025, 107.6389];
     }
 }
