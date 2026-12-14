@@ -1,6 +1,7 @@
-﻿<script setup>
+<script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
 import AdminLayout from '../layouts/AdminLayout.vue';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import api from '@/lib/axios';
 import { useToastStore } from '@/stores/toast';
 
@@ -19,6 +20,9 @@ const excelInput = ref(null);
 
 const programModalOpen = ref(false);
 const kegiatanModalOpen = ref(false);
+const editingProgramId = ref(null);
+const editingKegiatanId = ref(null);
+const deleteTarget = ref(null);
 
 const programForm = reactive({
     bidang_id: '',
@@ -170,6 +174,7 @@ async function fetchPerencanaan(notify = false) {
 }
 
 function openCreateProgramModal() {
+    editingProgramId.value = null;
     programForm.bidang_id = selectedBidang.value !== 'all'
         ? selectedBidang.value
         : (perencanaan.value?.bidang_options?.[0]?.id || '');
@@ -182,15 +187,32 @@ function openCreateProgramModal() {
     programModalOpen.value = true;
 }
 
+function openEditProgramModal(prog) {
+    editingProgramId.value = prog.id;
+    programForm.bidang_id = prog.bidang_id;
+    programForm.tahun = selectedYear.value;
+    programForm.nama_program = prog.nama_rencana || '';
+    programForm.penanggung_jawab = prog.penanggung_jawab || '';
+    programForm.sumber_dana = prog.sumber_dana || 'NPHD / Hibah Pemerintah';
+    programForm.status = prog.status || 'Direncanakan';
+    programForm.latar_belakang = prog.latar_belakang || '';
+    programModalOpen.value = true;
+}
+
 async function submitProgram() {
     saving.value = true;
     try {
-        const { data } = await api.post('/api/admin/perencanaan/program', programForm);
-        toast.success('Program ditambahkan', data.message);
+        if (editingProgramId.value) {
+            const { data } = await api.put(`/api/admin/perencanaan/program/${editingProgramId.value}`, programForm);
+            toast.success('Program diperbarui', data.message);
+        } else {
+            const { data } = await api.post('/api/admin/perencanaan/program', programForm);
+            toast.success('Program ditambahkan', data.message);
+        }
         programModalOpen.value = false;
         await fetchPerencanaan(false);
     } catch (error) {
-        toast.error('Gagal menambah program', error.response?.data?.message || 'Periksa kembali input Anda.');
+        toast.error('Gagal menyimpan program', error.response?.data?.message || 'Periksa kembali input Anda.');
     } finally {
         saving.value = false;
     }
@@ -210,6 +232,7 @@ async function tetapkanProgram(prog) {
 }
 
 function openCreateKegiatanModal() {
+    editingKegiatanId.value = null;
     kegiatanForm.nama_kegiatan = '';
     kegiatanForm.waktu = '';
     kegiatanForm.lokasi = '';
@@ -222,31 +245,62 @@ function openCreateKegiatanModal() {
     kegiatanModalOpen.value = true;
 }
 
+function openEditKegiatanModal(keg) {
+    editingKegiatanId.value = keg.id;
+    kegiatanForm.nama_kegiatan = keg.nama || '';
+    kegiatanForm.waktu = keg.waktu === '-' ? '' : (keg.waktu || '');
+    kegiatanForm.lokasi = keg.lokasi === '-' ? '' : (keg.lokasi || '');
+    kegiatanForm.wilayah = keg.wilayah === '-' ? '' : (keg.wilayah || '');
+    kegiatanForm.peserta = keg.peserta === '-' ? '' : (keg.peserta || '');
+    kegiatanForm.anggaran_usulan = keg.anggaran_usulan || 0;
+    kegiatanForm.bantuan_nphd = keg.bantuan_nphd || 0;
+    kegiatanForm.catatan_belanja = keg.catatan === '-' ? '' : (keg.catatan || '');
+    kegiatanForm.status = keg.status || 'Ditetapkan';
+    kegiatanModalOpen.value = true;
+}
+
 async function submitKegiatan() {
     if (!selectedProgram.value) return;
     saving.value = true;
     try {
-        const { data } = await api.post(
-            `/api/admin/perencanaan/program/${selectedProgram.value.id}/kegiatan`,
-            kegiatanForm,
-        );
-        toast.success('Belanja & Kegiatan ditambahkan', data.message);
+        if (editingKegiatanId.value) {
+            const { data } = await api.put(
+                `/api/admin/perencanaan/kegiatan/${editingKegiatanId.value}`,
+                kegiatanForm,
+            );
+            toast.success('Kegiatan diperbarui', data.message);
+        } else {
+            const { data } = await api.post(
+                `/api/admin/perencanaan/program/${selectedProgram.value.id}/kegiatan`,
+                kegiatanForm,
+            );
+            toast.success('Belanja & Kegiatan ditambahkan', data.message);
+        }
         kegiatanModalOpen.value = false;
         await fetchPerencanaan(false);
     } catch (error) {
-        toast.error('Gagal menambah kegiatan', error.response?.data?.message || 'Periksa kembali input Anda.');
+        toast.error('Gagal menyimpan kegiatan', error.response?.data?.message || 'Periksa kembali input Anda.');
     } finally {
         saving.value = false;
     }
 }
 
-async function deleteKegiatan(keg) {
+function askDeleteKegiatan(keg) {
+    deleteTarget.value = keg;
+}
+
+async function confirmDeleteKegiatan() {
+    if (!deleteTarget.value) return;
+    saving.value = true;
     try {
-        const { data } = await api.delete(`/api/admin/perencanaan/kegiatan/${keg.id}`);
+        const { data } = await api.delete(`/api/admin/perencanaan/kegiatan/${deleteTarget.value.id}`);
         toast.success('Kegiatan dihapus', data.message);
+        deleteTarget.value = null;
         await fetchPerencanaan(false);
     } catch (error) {
         toast.error('Gagal menghapus kegiatan', error.response?.data?.message || 'Terjadi kesalahan.');
+    } finally {
+        saving.value = false;
     }
 }
 
@@ -362,11 +416,18 @@ onMounted(() => fetchPerencanaan(false));
                     </div>
                     <div class="flex items-center gap-2 self-start sm:self-auto">
                         <button
+                            type="button"
+                            @click="openEditProgramModal(selectedProgram)"
+                            class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                        >
+                            Ubah Identitas Program
+                        </button>
+                        <button
                             v-if="selectedProgram.status === 'Direncanakan'"
                             type="button"
                             @click="tetapkanProgram(selectedProgram)"
                             :disabled="saving"
-                            class="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60 transition"
+                            class="rounded-xl bg-purple-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-purple-800 disabled:opacity-60 transition"
                         >
                             Tetapkan Program
                         </button>
@@ -539,14 +600,14 @@ onMounted(() => fetchPerencanaan(false));
                             <div class="flex items-center gap-2 shrink-0">
                                 <button
                                     type="button"
-                                    @click="handleActionInfo('Ubah Kegiatan', keg.nama)"
+                                    @click="openEditKegiatanModal(keg)"
                                     class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
                                 >
                                     Ubah Kegiatan
                                 </button>
                                 <button
                                     type="button"
-                                    @click="deleteKegiatan(keg)"
+                                    @click="askDeleteKegiatan(keg)"
                                     class="text-xs font-medium text-rose-600 hover:text-rose-700 px-2 py-1.5"
                                 >
                                     Hapus
@@ -1194,7 +1255,9 @@ onMounted(() => fetchPerencanaan(false));
                 <div @click="!saving && (programModalOpen = false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs" />
                 <div class="relative z-10 w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
                     <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                        <h3 class="text-base font-bold text-slate-900">Tambah Program Kerja (NPHD / Hibah)</h3>
+                        <h3 class="text-base font-bold text-slate-900">
+                            {{ editingProgramId ? 'Ubah Identitas Program Kerja' : 'Tambah Program Kerja (NPHD / Hibah)' }}
+                        </h3>
                         <button type="button" @click="programModalOpen = false" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">✕</button>
                     </div>
                     <form @submit.prevent="submitProgram" class="p-6 space-y-4">
@@ -1260,7 +1323,9 @@ onMounted(() => fetchPerencanaan(false));
                 <div @click="!saving && (kegiatanModalOpen = false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs" />
                 <div class="relative z-10 w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
                     <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                        <h3 class="text-base font-bold text-slate-900">Tambah Kegiatan &amp; Belanja NPHD</h3>
+                        <h3 class="text-base font-bold text-slate-900">
+                            {{ editingKegiatanId ? 'Ubah Kegiatan & Belanja NPHD' : 'Tambah Kegiatan & Belanja NPHD' }}
+                        </h3>
                         <button type="button" @click="kegiatanModalOpen = false" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">✕</button>
                     </div>
                     <form @submit.prevent="submitKegiatan" class="p-6 space-y-4">
@@ -1312,5 +1377,16 @@ onMounted(() => fetchPerencanaan(false));
                 </div>
             </div>
         </Teleport>
+
+        <ConfirmDialog
+            :open="Boolean(deleteTarget)"
+            title="Hapus Kegiatan"
+            :message="`Apakah Anda yakin ingin menghapus kegiatan '${deleteTarget?.nama}'? Anggaran program akan dihitung ulang otomatis.`"
+            confirm-text="Ya, Hapus"
+            cancel-text="Batal"
+            :loading="saving"
+            @confirm="confirmDeleteKegiatan"
+            @cancel="deleteTarget = null"
+        />
     </AdminLayout>
 </template>

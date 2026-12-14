@@ -212,6 +212,48 @@ class PerencanaanController extends Controller
         ], 201);
     }
 
+    public function updateProgram(Request $request, RencanaProgram $program): JsonResponse
+    {
+        $validated = $request->validate([
+            'bidang_id' => ['sometimes', 'integer', 'exists:bidangs,id'],
+            'tahun' => ['sometimes', 'integer', 'min:2020', 'max:2040'],
+            'nama_program' => ['required', 'string', 'max:255'],
+            'penanggung_jawab' => ['nullable', 'string', 'max:255'],
+            'sumber_dana' => ['nullable', 'string', 'max:120'],
+            'status' => ['nullable', 'string', Rule::in(['Direncanakan', 'Ditetapkan', 'Berjalan', 'Selesai'])],
+            'latar_belakang' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $program->update($validated);
+
+        return response()->json([
+            'message' => "Program '{$program->nama_program}' berhasil diperbarui.",
+            'data' => $program->fresh(),
+        ]);
+    }
+
+    public function updateKegiatan(Request $request, RencanaKegiatan $kegiatan): JsonResponse
+    {
+        $validated = $request->validate([
+            'nama_kegiatan' => ['required', 'string', 'max:255'],
+            'waktu' => ['nullable', 'string', 'max:80'],
+            'lokasi' => ['nullable', 'string', 'max:255'],
+            'wilayah' => ['nullable', 'string', 'max:120'],
+            'peserta' => ['nullable', 'string', 'max:80'],
+            'anggaran_usulan' => ['required', 'integer', 'min:0'],
+            'bantuan_nphd' => ['required', 'integer', 'min:0'],
+            'catatan_belanja' => ['nullable', 'string', 'max:1500'],
+            'status' => ['nullable', 'string', Rule::in(['Direncanakan', 'Ditetapkan', 'Berjalan', 'Selesai'])],
+        ]);
+
+        $kegiatan->update($validated);
+
+        return response()->json([
+            'message' => "Kegiatan '{$kegiatan->nama_kegiatan}' berhasil diperbarui.",
+            'data' => $kegiatan->fresh(),
+        ]);
+    }
+
     public function destroyKegiatan(RencanaKegiatan $kegiatan): JsonResponse
     {
         $nama = $kegiatan->nama_kegiatan;
