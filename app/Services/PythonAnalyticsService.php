@@ -37,9 +37,9 @@ class PythonAnalyticsService
 
         $koordinasiPayload = MonitoringKoordinasi::query()
             ->where('tahun', $year)
-            ->get(['judul', 'kendala', 'tindak_lanjut', 'status'])
+            ->get(['kendala', 'catatan_koordinasi', 'tindak_lanjut', 'status'])
             ->map(fn (MonitoringKoordinasi $k) => [
-                'judul' => $k->judul,
+                'judul' => $k->catatan_koordinasi ?? '',
                 'kendala' => $k->kendala,
                 'tindak_lanjut' => $k->tindak_lanjut,
                 'status' => $k->status,
