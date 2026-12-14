@@ -85,6 +85,9 @@ class OperatorController extends Controller
                     'wilayah' => $keg->wilayah ?? '-',
                     'peserta' => $keg->peserta ?? '-',
                     'capaian_peserta' => (int) $keg->capaian_peserta,
+                    'output' => $keg->output ?? '',
+                    'outcome' => $keg->outcome ?? '',
+                    'dokumentasi_url' => $keg->dokumentasi_url,
                     'bantuan_nphd' => (int) $keg->bantuan_nphd,
                     'realisasi_serap' => (int) $keg->realisasi_serap,
                     'progres' => (int) $keg->progres,
@@ -148,6 +151,9 @@ class OperatorController extends Controller
             'realisasi_serap' => ['required', 'integer', 'min:0'],
             'progres' => ['required', 'integer', 'min:0', 'max:100'],
             'capaian_peserta' => ['required', 'integer', 'min:0'],
+            'output' => ['nullable', 'string', 'max:1000'],
+            'outcome' => ['nullable', 'string', 'max:1000'],
+            'dokumentasi' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
             'status' => ['nullable', 'string', Rule::in(['Ditetapkan', 'Berjalan', 'Selesai', 'Direncanakan'])],
         ]);
 
@@ -158,12 +164,24 @@ class OperatorController extends Controller
                 : ($validated['progres'] > 0 || $validated['realisasi_serap'] > 0 ? 'Berjalan' : 'Ditetapkan');
         }
 
-        $kegiatan->update([
+        $updateData = [
             'realisasi_serap' => $validated['realisasi_serap'],
             'progres' => $validated['progres'],
             'capaian_peserta' => $validated['capaian_peserta'],
             'status' => $status,
-        ]);
+        ];
+
+        if (array_key_exists('output', $validated)) {
+            $updateData['output'] = $validated['output'];
+        }
+        if (array_key_exists('outcome', $validated)) {
+            $updateData['outcome'] = $validated['outcome'];
+        }
+        if ($request->hasFile('dokumentasi')) {
+            $updateData['dokumentasi_path'] = $request->file('dokumentasi')->store('dokumentasi', 'public');
+        }
+
+        $kegiatan->update($updateData);
 
         $excel->syncProgramStatus($kegiatan->rencana_program_id);
 

@@ -27,6 +27,21 @@ function handleMapLayerChange(layer) {
 
 const years = ref([2026, 2027, 2028, 2029]);
 
+const allMonitoringKegiatan = computed(() => {
+    const rows = [];
+    (monitoring.value?.items || []).forEach((prog) => {
+        (prog.kegiatan_items || []).forEach((k) => {
+            rows.push({
+                ...k,
+                bidang: prog.bidang,
+                nama_program: prog.nama_program,
+                kode_program: prog.kode,
+            });
+        });
+    });
+    return rows;
+});
+
 const statusClasses = {
     Selesai: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     Ditetapkan: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -784,7 +799,56 @@ onMounted(() => fetchMonitoring(false));
                     <span v-if="loading" class="text-xs text-slate-400">Memuat data...</span>
                 </div>
 
-                <div v-if="monitoring?.items?.length" class="overflow-x-auto">
+                <div v-if="activeTab === 'kegiatan' && allMonitoringKegiatan.length" class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-100 bg-slate-50/60 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <th class="py-3 px-4">Bidang</th>
+                                <th class="py-3 px-4">Program &amp; Kegiatan</th>
+                                <th class="py-3 px-4">Waktu, Tempat &amp; Peserta</th>
+                                <th class="py-3 px-4 text-right">Anggaran &amp; Penyerapan</th>
+                                <th class="py-3 px-4">Output &amp; Outcome</th>
+                                <th class="py-3 px-4 text-center">Dokumentasi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-xs">
+                            <tr v-for="(k, idx) in allMonitoringKegiatan" :key="`monev-${idx}`" class="hover:bg-slate-50/70 align-top">
+                                <td class="py-3.5 px-4 font-semibold text-slate-800 whitespace-nowrap">{{ k.bidang }}</td>
+                                <td class="py-3.5 px-4">
+                                    <span class="text-[11px] text-slate-500 block">{{ k.nama_program }}</span>
+                                    <span class="font-semibold text-slate-900">{{ k.nama }}</span>
+                                </td>
+                                <td class="py-3.5 px-4 text-slate-600">
+                                    <span class="font-medium text-slate-800 block">{{ k.waktu }}</span>
+                                    <span class="block">{{ k.lokasi }}</span>
+                                    <span class="text-[11px] text-slate-500">Peserta: {{ k.capaian_peserta }} / {{ k.peserta_label }}</span>
+                                </td>
+                                <td class="py-3.5 px-4 text-right tabular-nums whitespace-nowrap">
+                                    <span class="block text-slate-600">Pagu: {{ formatRupiah(k.bantuan_nphd) }}</span>
+                                    <span class="block font-bold text-purple-700">Serapan: {{ formatRupiah(k.realisasi_serap) }}</span>
+                                </td>
+                                <td class="py-3.5 px-4 text-slate-700 min-w-[180px] space-y-1">
+                                    <p><span class="font-semibold text-slate-500">Output:</span> {{ k.output || '-' }}</p>
+                                    <p><span class="font-semibold text-slate-500">Outcome:</span> {{ k.outcome || '-' }}</p>
+                                </td>
+                                <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                    <a
+                                        v-if="k.dokumentasi_url"
+                                        :href="k.dokumentasi_url"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="inline-flex items-center rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1 text-[11px] font-semibold text-purple-700 hover:bg-purple-100"
+                                    >
+                                        Lihat File
+                                    </a>
+                                    <span v-else class="text-slate-400">-</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div v-else-if="monitoring?.items?.length" class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="border-b border-slate-100 bg-slate-50/60 text-[11px] font-semibold uppercase tracking-wider text-slate-500">

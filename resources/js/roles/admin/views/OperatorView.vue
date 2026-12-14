@@ -30,10 +30,13 @@ const excelInput = ref(null);
 
 const editModalOpen = ref(false);
 const editingKegiatan = ref(null);
+const dokumentasiFile = ref(null);
 const editForm = reactive({
     realisasi_serap: 0,
     progres: 0,
     capaian_peserta: 0,
+    output: '',
+    outcome: '',
     status: 'Ditetapkan',
 });
 
@@ -107,18 +110,38 @@ async function fetchOperator(notify = false) {
 
 function openEditModal(keg) {
     editingKegiatan.value = keg;
+    dokumentasiFile.value = null;
     editForm.realisasi_serap = keg.realisasi_serap || 0;
     editForm.progres = keg.progres || 0;
     editForm.capaian_peserta = keg.capaian_peserta || 0;
+    editForm.output = keg.output || '';
+    editForm.outcome = keg.outcome || '';
     editForm.status = keg.status || 'Ditetapkan';
     editModalOpen.value = true;
+}
+
+function handleDokumentasiChange(event) {
+    dokumentasiFile.value = event.target.files?.[0] || null;
 }
 
 async function submitRealisasi() {
     if (!editingKegiatan.value) return;
     saving.value = true;
     try {
-        const { data } = await api.put(`/api/admin/operator/kegiatan/${editingKegiatan.value.id}`, editForm);
+        const formData = new FormData();
+        formData.append('realisasi_serap', String(editForm.realisasi_serap));
+        formData.append('progres', String(editForm.progres));
+        formData.append('capaian_peserta', String(editForm.capaian_peserta));
+        formData.append('output', editForm.output || '');
+        formData.append('outcome', editForm.outcome || '');
+        formData.append('status', editForm.status || 'Ditetapkan');
+        if (dokumentasiFile.value) {
+            formData.append('dokumentasi', dokumentasiFile.value);
+        }
+
+        const { data } = await api.post(`/api/admin/operator/kegiatan/${editingKegiatan.value.id}`, formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        });
         toast.success('Realisasi Tersimpan', data.message);
         editModalOpen.value = false;
         await fetchOperator(false);
@@ -560,6 +583,46 @@ onMounted(() => fetchOperator(false));
                                     <option value="Selesai">Selesai</option>
                                 </select>
                             </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Output Kegiatan</label>
+                                <textarea
+                                    v-model="editForm.output"
+                                    rows="2"
+                                    placeholder="Keluaran langsung kegiatan..."
+                                    class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-purple-700 focus:outline-none"
+                                />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Outcome Kegiatan</label>
+                                <textarea
+                                    v-model="editForm.outcome"
+                                    rows="2"
+                                    placeholder="Dampak / hasil kegiatan..."
+                                    class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-purple-700 focus:outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Dokumentasi Kegiatan (Foto / PDF, maks 5 MB)</label>
+                            <input
+                                type="file"
+                                accept=".jpg,.jpeg,.png,.webp,.pdf"
+                                @change="handleDokumentasiChange"
+                                class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-slate-700"
+                            />
+                            <a
+                                v-if="editingKegiatan?.dokumentasi_url"
+                                :href="editingKegiatan.dokumentasi_url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-block text-[11px] font-semibold text-purple-700 hover:underline mt-1.5"
+                            >
+                                Lihat dokumentasi yang sudah diunggah &rarr;
+                            </a>
                         </div>
 
                         <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">

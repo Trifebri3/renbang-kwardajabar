@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'rencana_program_id',
@@ -17,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'capaian_peserta',
     'output',
     'outcome',
+    'dokumentasi_path',
     'anggaran_usulan',
     'bantuan_nphd',
     'realisasi_serap',
@@ -28,6 +31,10 @@ class RencanaKegiatan extends Model
 {
     use HasFactory;
 
+    protected $appends = [
+        'dokumentasi_url',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -37,6 +44,13 @@ class RencanaKegiatan extends Model
             'progres' => 'integer',
             'capaian_peserta' => 'integer',
         ];
+    }
+
+    protected function dokumentasiUrl(): Attribute
+    {
+        return Attribute::get(
+            fn () => $this->dokumentasi_path ? Storage::disk('public')->url($this->dokumentasi_path) : null,
+        );
     }
 
     public function program(): BelongsTo

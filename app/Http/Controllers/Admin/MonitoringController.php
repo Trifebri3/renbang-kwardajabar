@@ -208,6 +208,9 @@ class MonitoringController extends Controller
                         'realisasi_serap' => (int) ($k->realisasi_serap ?? 0),
                         'target_peserta' => $targetPeserta,
                         'capaian_peserta' => (int) ($k->capaian_peserta ?? 0),
+                        'output' => $k->output ?? '-',
+                        'outcome' => $k->outcome ?? '-',
+                        'dokumentasi_url' => $k->dokumentasi_url,
                     ];
                 })->values()->all();
 

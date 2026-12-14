@@ -33,7 +33,7 @@ Route::middleware(['auth:sanctum', 'role:admin,super_admin'])
         Route::get('/evaluasi-laporan/pdf', [EvaluasiLaporanController::class, 'downloadPdf'])->name('evaluasi-laporan.pdf');
 
         Route::get('/operator', [OperatorController::class, 'index'])->name('operator');
-        Route::put('/operator/kegiatan/{kegiatan}', [OperatorController::class, 'updateKegiatan'])->name('operator.kegiatan.update');
+        Route::match(['put', 'post'], '/operator/kegiatan/{kegiatan}', [OperatorController::class, 'updateKegiatan'])->name('operator.kegiatan.update');
         Route::get('/operator/template', [OperatorController::class, 'downloadTemplate'])->name('operator.template');
         Route::get('/operator/export', [OperatorController::class, 'exportExcel'])->name('operator.export');
         Route::post('/operator/import', [OperatorController::class, 'importExcel'])->name('operator.import');
