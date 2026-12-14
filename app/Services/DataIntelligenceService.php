@@ -109,6 +109,7 @@ class DataIntelligenceService
         $frequencyAnalysis = $this->buildFrequencyAnalysis($programs, $bidangBreakdown);
         $performanceMatrix = $this->buildPerformanceMatrix($bidangBreakdown);
         $problemAnalysis = $this->buildProblemAnalysis($programs, $koordinasis, $bidangBreakdown);
+        $renstraAlignment = $this->buildRenstraAlignment($periode, $programs);
 
         return [
             'periode_nama' => $periode?->nama ?? 'Masa Bakti 2025–2030',
@@ -151,7 +152,167 @@ class DataIntelligenceService
             'frequency_analysis' => $frequencyAnalysis,
             'performance_matrix' => $performanceMatrix,
             'problem_analysis' => $problemAnalysis,
+            'renstra_alignment' => $renstraAlignment,
         ];
+    }
+
+    /**
+     * Map programs & activities onto Renstra Sasaran Strategis (SS-1..SS-5) so all metrics & recommendations point to Renstra goals.
+     *
+     * @param  \Illuminate\Support\Collection<int, RencanaProgram>  $programs
+     * @return array<string, mixed>
+     */
+    private function buildRenstraAlignment(?Periode $periode, $programs): array
+    {
+        $renstra = $periode?->renstra;
+        $defaultSasaran = [
+            ['kode' => 'SS-1', 'judul' => 'Karakter Pancawaluya', 'pilar' => 'Pilar 1: Pendidikan & Karakter', 'iku' => '% anggota dengan penerapan nilai Pancawaluya'],
+            ['kode' => 'SS-2', 'judul' => 'Kualitas Pendidikan & SDM', 'pilar' => 'Pilar 1: Pendidikan & Karakter', 'iku' => 'Jumlah anggota muda & dewasa lulus diklat'],
+            ['kode' => 'SS-3', 'judul' => 'Kapasitas Kelembagaan', 'pilar' => 'Pilar 2: Kelembagaan & Tata Kelola', 'iku' => '% Gudep terakreditasi & tata kelola Kwartir'],
+            ['kode' => 'SS-4', 'judul' => 'Pengabdian & Kebencanaan', 'pilar' => 'Pilar 3: Pengabdian & Lingkungan', 'iku' => 'Jumlah relawan terlatih & program pengabdian'],
+            ['kode' => 'SS-5', 'judul' => 'Kemandirian & Digitalisasi', 'pilar' => 'Pilar 4: Digital, Inovasi & Kemitraan', 'iku' => '% data tervalidasi, kemitraan & akuntabilitas'],
+        ];
+
+        $rawSasaran = is_array($renstra?->sasaran_strategis) && count($renstra->sasaran_strategis) > 0
+            ? $renstra->sasaran_strategis
+            : $defaultSasaran;
+
+        $buckets = [];
+        foreach ($rawSasaran as $idx => $ss) {
+            $kode = $ss['kode'] ?? ('SS-' . ($idx + 1));
+            $buckets[$kode] = [
+                'kode' => $kode,
+                'judul' => $ss['judul'] ?? $kode,
+                'pilar' => $ss['pilar'] ?? '-',
+                'iku' => $ss['iku'] ?? '-',
+                'program_count' => 0,
+                'kegiatan_count' => 0,
+                'pagu' => 0,
+                'serapan' => 0,
+                'progres_sum' => 0,
+                'output_filled_count' => 0,
+                'outcome_filled_count' => 0,
+                'capaian_peserta' => 0,
+                'bidangs' => [],
+            ];
+        }
+
+        foreach ($programs as $prog) {
+            $ssKode = $this->resolveSasaranStrategisKode($prog, array_keys($buckets));
+            if (! isset($buckets[$ssKode])) {
+                $ssKode = array_key_first($buckets);
+            }
+            if (! $ssKode) {
+                continue;
+            }
+
+            $bKode = $prog->bidang?->kode ?? '-';
+            $buckets[$ssKode]['program_count']++;
+            $buckets[$ssKode]['bidangs'][$bKode] = true;
+
+            foreach ($prog->kegiatans as $k) {
+                $buckets[$ssKode]['kegiatan_count']++;
+                $buckets[$ssKode]['pagu'] += (int) $k->bantuan_nphd;
+                $buckets[$ssKode]['serapan'] += (int) $k->realisasi_serap;
+                $buckets[$ssKode]['progres_sum'] += (int) $k->progres;
+                $buckets[$ssKode]['capaian_peserta'] += (int) $k->capaian_peserta;
+                if (trim((string) $k->output) !== '') {
+                    $buckets[$ssKode]['output_filled_count']++;
+                }
+                if (trim((string) $k->outcome) !== '') {
+                    $buckets[$ssKode]['outcome_filled_count']++;
+                }
+            }
+        }
+
+        $bySasaran = [];
+        $gapSasaran = [];
+        $recommendations = [];
+
+        foreach ($buckets as $b) {
+            $pagu = $b['pagu'];
+            $serapan = $b['serapan'];
+            $kegCount = $b['kegiatan_count'];
+            $serapanPct = $pagu > 0 ? round(($serapan / $pagu) * 100, 1) : 0.0;
+            $fisikPct = $kegCount > 0 ? round($b['progres_sum'] / $kegCount, 1) : 0.0;
+
+            if ($b['program_count'] === 0) {
+                $status = 'Belum Terpetakan';
+                $gapSasaran[] = "{$b['kode']} ({$b['judul']})";
+                $recommendations[] = "Tambahkan atau petakan program/kegiatan pada {$b['kode']} ({$b['judul']}) agar IKU \"{$b['iku']}\" terpenuhi.";
+            } elseif ($fisikPct >= 70 && $serapanPct >= 50) {
+                $status = 'Tercapai / Kuat';
+            } elseif ($fisikPct > 0 || $serapanPct > 0) {
+                $status = 'Berjalan';
+                if ($serapanPct < 50 || $fisikPct < 50) {
+                    $recommendations[] = "Akselerasi realisasi & pelaporan Output/Outcome pada {$b['kode']} ({$b['judul']}) yang saat ini mencatat fisik {$fisikPct}% dan serapan {$serapanPct}%.";
+                }
+            } else {
+                $status = 'Belum Terealisasi';
+                $gapSasaran[] = "{$b['kode']} ({$b['judul']})";
+                $recommendations[] = "Segera dorong pelaksanaan & input laporan {$b['kode']} ({$b['judul']}) yang masih 0% realisasi untuk mendukung IKU \"{$b['iku']}\".";
+            }
+
+            $bySasaran[] = [
+                'kode' => $b['kode'],
+                'judul' => $b['judul'],
+                'pilar' => $b['pilar'],
+                'iku' => $b['iku'],
+                'program_count' => $b['program_count'],
+                'kegiatan_count' => $kegCount,
+                'pagu' => $pagu,
+                'serapan' => $serapan,
+                'serapan_persen' => $serapanPct,
+                'progres_fisik_persen' => $fisikPct,
+                'output_filled_count' => $b['output_filled_count'],
+                'outcome_filled_count' => $b['outcome_filled_count'],
+                'capaian_peserta' => $b['capaian_peserta'],
+                'contributing_bidangs' => array_keys($b['bidangs']),
+                'status_kontribusi' => $status,
+            ];
+        }
+
+        if ($recommendations === []) {
+            $recommendations[] = 'Seluruh Sasaran Strategis Renstra (SS-1 s.d. SS-5) berjalan baik; pertahankan konsistensi pelaporan Output/Outcome dan bukti dukung.';
+        }
+
+        return [
+            'judul' => $renstra?->judul ?? 'Rencana Strategis Gerakan Pramuka Kwarda Jawa Barat 2025–2030',
+            'visi' => $renstra?->visi ?? 'Pancawaluya Ngajati Diri, Pramuka Jabar Istimewa',
+            'tagline' => $renstra?->tagline ?? 'Pramuka Jabar Istimewa',
+            'total_sasaran' => count($bySasaran),
+            'sasaran_terpetakan' => collect($bySasaran)->where('program_count', '>', 0)->count(),
+            'sasaran_gap' => $gapSasaran,
+            'by_sasaran' => $bySasaran,
+            'rekomendasi_renstra' => array_slice($recommendations, 0, 5),
+        ];
+    }
+
+    /**
+     * @param  list<string>  $availableCodes
+     */
+    private function resolveSasaranStrategisKode(RencanaProgram $prog, array $availableCodes): string
+    {
+        $bidangKode = strtoupper((string) ($prog->bidang?->kode ?? ''));
+        $text = strtolower($prog->nama_program . ' ' . $prog->kegiatans->pluck('nama_kegiatan')->implode(' '));
+
+        if (str_contains($text, 'pancawaluya') || str_contains($text, 'karakter') || str_contains($text, 'bela negara')) {
+            return in_array('SS-1', $availableCodes, true) ? 'SS-1' : ($availableCodes[0] ?? 'SS-1');
+        }
+        if (str_contains($bidangKode, 'ABDIMAS') || str_contains($text, 'bencana') || str_contains($text, 'sigap') || str_contains($text, 'lingkungan') || str_contains($text, 'bakti')) {
+            return in_array('SS-4', $availableCodes, true) ? 'SS-4' : ($availableCodes[0] ?? 'SS-1');
+        }
+        if (str_contains($bidangKode, 'HUMAS') || str_contains($bidangKode, 'PUSDATIN') || str_contains($bidangKode, 'EKOKRAF') || str_contains($bidangKode, 'KERMA') || str_contains($bidangKode, 'ASET') || str_contains($bidangKode, 'WASBANG') || str_contains($text, 'digital') || str_contains($text, 'kemitraan') || str_contains($text, 'audit')) {
+            return in_array('SS-5', $availableCodes, true) ? 'SS-5' : ($availableCodes[0] ?? 'SS-1');
+        }
+        if (str_contains($bidangKode, 'BINAMUDA') || str_contains($bidangKode, 'BINAWASA') || str_contains($bidangKode, 'PUSDIKLAT') || str_contains($text, 'diklat') || str_contains($text, 'bimtek') || str_contains($text, 'kursus')) {
+            return in_array('SS-2', $availableCodes, true) ? 'SS-2' : ($availableCodes[0] ?? 'SS-1');
+        }
+        if (str_contains($bidangKode, 'ORG') || str_contains($bidangKode, 'LITBANG') || str_contains($bidangKode, 'RENBANG') || str_contains($text, 'akreditasi') || str_contains($text, 'rakerda') || str_contains($text, 'kelembagaan')) {
+            return in_array('SS-3', $availableCodes, true) ? 'SS-3' : ($availableCodes[0] ?? 'SS-1');
+        }
+
+        return $availableCodes[0] ?? 'SS-1';
     }
 
     /**
@@ -673,16 +834,21 @@ PROMPT;
         $topTheme = $s['frequency_analysis']['top_themes'][0] ?? null;
         $detectedCount = $s['problem_analysis']['detected_count'] ?? 0;
 
+        $renstraSummary = $s['renstra_alignment'] ?? [];
+        $ssTerpetakan = $renstraSummary['sasaran_terpetakan'] ?? 0;
+        $ssTotal = $renstraSummary['total_sasaran'] ?? 5;
+        $renstraRecs = $renstraSummary['rekomendasi_renstra'] ?? [];
+
         $focusPrefix = $focusNote ? "Catatan fokus analisis: {$focusNote}. " : '';
 
         return [
-            'executive_summary' => "{$focusPrefix}Pada Tahun Anggaran {$tahun} ({$s['periode_nama']}), Kwarda Jawa Barat mengelola {$s['total_program']} program kerja dan {$s['total_kegiatan']} rincian kegiatan dengan total pagu NPHD {$paguFmt}. Realisasi penyerapan anggaran tercatat {$serapFmt} ({$s['serapan_persen']}%), rata-rata progres fisik berada di {$s['progres_fisik_persen']}%, dengan kelengkapan Output {$outPct}% dan Outcome {$outcomePct}%.",
-            'strategic_achievement' => "Seluruh perencanaan TA {$tahun} diselaraskan dengan visi Renstra \"{$visi}\" melalui {$s['bidang_dengan_program']} dari {$s['total_bidang']} bidang pelaksana aktif. Saat ini {$s['program_selesai']} program berstatus Selesai, {$s['program_berjalan']} program Berjalan, dan {$s['program_ditetapkan']} program Ditetapkan. " . ($topBidang ? "Frekuensi kegiatan terbanyak berada pada {$topBidang['nama']} ({$topBidang['kegiatan_count']} kegiatan)." : ''),
+            'executive_summary' => "{$focusPrefix}Pada Tahun Anggaran {$tahun} ({$s['periode_nama']}), Kwarda Jawa Barat mengelola {$s['total_program']} program kerja dan {$s['total_kegiatan']} rincian kegiatan dengan total pagu NPHD {$paguFmt}. Realisasi penyerapan anggaran tercatat {$serapFmt} ({$s['serapan_persen']}%), rata-rata progres fisik berada di {$s['progres_fisik_persen']}%, dengan kelengkapan Output {$outPct}% dan Outcome {$outcomePct}%, yang berkontribusi pada {$ssTerpetakan} dari {$ssTotal} Sasaran Strategis Renstra.",
+            'strategic_achievement' => "Seluruh perencanaan TA {$tahun} diselaraskan dengan visi Renstra \"{$visi}\" melalui {$s['bidang_dengan_program']} dari {$s['total_bidang']} bidang pelaksana aktif dan memetakan {$ssTerpetakan}/{$ssTotal} Sasaran Strategis (SS-1 s.d. SS-5). Saat ini {$s['program_selesai']} program berstatus Selesai, {$s['program_berjalan']} program Berjalan, dan {$s['program_ditetapkan']} program Ditetapkan. " . ($topBidang ? "Frekuensi kegiatan terbanyak berada pada {$topBidang['nama']} ({$topBidang['kegiatan_count']} kegiatan)." : ''),
             'financial_performance' => "Dari total plafon hibah NPHD sebesar {$paguFmt}, serapan keuangan mencapai {$serapFmt} ({$s['serapan_persen']}%) dengan saldo sisa {$sisaFmt}. Bidang yang belum mencatat serapan realisasi di sistem: " . ($zeroAbsorptionBidangs ?: 'Tidak ada (seluruh bidang aktif sudah memiliki serapan)') . '.',
             'program_performance' => "Capaian fisik/output mencatat {$s['kegiatan_selesai']} dari {$s['total_kegiatan']} kegiatan telah tuntas ({$s['kegiatan_belum_selesai']} kegiatan belum selesai). Capaian peserta terdata {$s['capaian_peserta']} dari target {$s['target_peserta']} orang ({$s['peserta_persen']}%). Kelengkapan dokumentasi Output tercatat {$outPct}% dan Outcome {$outcomePct}%" . ($topTheme ? ", dengan tema kegiatan paling sering berupa {$topTheme['tema']} ({$topTheme['count']} kegiatan)." : '.'),
             'challenges_findings' => "Deviasi antara serapan keuangan ({$s['serapan_persen']}%) dan progres fisik ({$s['progres_fisik_persen']}%) sebesar {$deviasi} poin persentase. Sistem mendeteksi {$detectedCount} temuan data (deviasi serapan/fisik atau Output/Outcome belum terisi), dan modul Koordinasi mencatat {$s['koordinasi']['total']} isu ({$s['koordinasi']['terbuka']} terbuka, {$s['koordinasi']['dalam_proses']} dalam proses, {$s['koordinasi']['selesai']} selesai).",
-            'strategic_recommendations' => "1) Akselerasi input laporan realisasi & bukti dukung melalui Mode Operator atau akun masing-masing bidang. 2) Prioritaskan penyelesaian {$s['koordinasi']['terbuka']} kendala berstatus terbuka sebelum evaluasi semester. 3) Jaga pemisahan pencatatan serapan keuangan dengan capaian output fisik pada tiap Rakerda.",
-            'next_year_planning' => 'Gunakan baseline realisasi TA ' . $tahun . ' dan daftar kegiatan yang mengalami deviasi sebagai dasar penyesuaian pagu indikatif serta jadwal pelaksanaan Renja tahun berikutnya agar penyerapan lebih merata sejak Triwulan I.',
+            'strategic_recommendations' => "Arah rekomendasi pencapaian Renstra: 1) " . ($renstraRecs[0] ?? 'Akselerasi input laporan realisasi, Output, dan Outcome bidang.') . " 2) Prioritaskan penyelesaian {$s['koordinasi']['terbuka']} kendala berstatus terbuka sebelum evaluasi semester. 3) " . ($renstraRecs[1] ?? 'Pastikan setiap kegiatan NPHD memiliki bukti dukung dan keterkaitan IKU Renstra.'),
+            'next_year_planning' => 'Gunakan baseline realisasi TA ' . $tahun . ' dan peta kontribusi Sasaran Strategis Renstra (SS-1 s.d. SS-5) sebagai dasar penyesuaian pagu indikatif serta fokus Renja tahun berikutnya agar seluruh IKU Renstra tercapai merata.',
             'cross_program_analysis' => [
                 'Sinergi Bidang BINAMUDA, BINAWASA, dan PUSDIKLATDA/ORG dalam sinkronisasi kalender diklat dan akreditasi Gugus Depan.',
                 'Integrasi pelaporan kegiatan ABDIMAS (Pramuka SIGAP/GEMBBIRA) dengan HUMASDIG/Pusdatin untuk validasi data peserta Jawa Barat.',

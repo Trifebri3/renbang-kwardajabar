@@ -95,6 +95,14 @@ const outputOutcome = computed(() => consolidation.value?.output_outcome || {});
 const freqAnalysis = computed(() => consolidation.value?.frequency_analysis || {});
 const perfMatrix = computed(() => consolidation.value?.performance_matrix || {});
 const probAnalysis = computed(() => consolidation.value?.problem_analysis || {});
+const renstraAlignment = computed(() => consolidation.value?.renstra_alignment || {});
+
+const renstraStatusClasses = {
+    'Tercapai / Kuat': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    Berjalan: 'bg-sky-50 text-sky-700 border-sky-200',
+    'Belum Terealisasi': 'bg-amber-50 text-amber-800 border-amber-200',
+    'Belum Terpetakan': 'bg-rose-50 text-rose-700 border-rose-200',
+};
 
 const maxBidangCount = computed(() => Math.max(1, ...(freqAnalysis.value.by_bidang || []).map((b) => b.kegiatan_count || 0)));
 const maxBulanCount = computed(() => Math.max(1, ...(freqAnalysis.value.by_bulan || []).map((m) => m.count || 0)));
@@ -421,6 +429,7 @@ onMounted(fetchAll);
                         <button
                             v-for="opt in [
                                 { id: 'all', label: 'Semua (Paparan)' },
+                                { id: 'renstra', label: 'Keterkaitan Renstra' },
                                 { id: 'output', label: 'Output & Outcome' },
                                 { id: 'frequency', label: 'Frekuensi Kegiatan' },
                                 { id: 'matrix', label: 'Matriks Bidang' },
@@ -434,6 +443,66 @@ onMounted(fetchAll);
                         >
                             {{ opt.label }}
                         </button>
+                    </div>
+                </div>
+
+                <!-- 0. KETERKAITAN & KONTRIBUSI TERHADAP RENSTRA -->
+                <div v-if="analyticsView === 'all' || analyticsView === 'renstra'" class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-purple-800">0. Penyelarasan &amp; Kontribusi terhadap Renstra</h4>
+                            <p class="text-xs text-slate-600 mt-0.5">
+                                Visi: <strong class="text-slate-900">{{ renstraAlignment.visi || '-' }}</strong>
+                                <span v-if="renstraAlignment.sasaran_terpetakan !== undefined" class="text-slate-500"> · {{ renstraAlignment.sasaran_terpetakan }}/{{ renstraAlignment.total_sasaran }} Sasaran Strategis terpetakan</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div v-if="renstraAlignment.by_sasaran?.length" class="overflow-x-auto rounded-xl border border-slate-200/80">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-purple-50/60 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                                    <th class="py-2.5 px-3">Sasaran Strategis &amp; Pilar</th>
+                                    <th class="py-2.5 px-3">Indikator Kinerja Utama (IKU)</th>
+                                    <th class="py-2.5 px-3 text-center">Program / Giat</th>
+                                    <th class="py-2.5 px-3 text-right">Serapan (%)</th>
+                                    <th class="py-2.5 px-3 text-right">Fisik (%)</th>
+                                    <th class="py-2.5 px-3 text-center">Output / Outcome</th>
+                                    <th class="py-2.5 px-3 text-center">Status Renstra</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr v-for="ss in renstraAlignment.by_sasaran" :key="ss.kode" class="hover:bg-slate-50/70 align-top">
+                                    <td class="py-2.5 px-3 max-w-[230px]">
+                                        <span class="inline-block rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-bold text-purple-800">{{ ss.kode }}</span>
+                                        <p class="font-bold text-slate-900 mt-1">{{ ss.judul }}</p>
+                                        <p class="text-[11px] text-slate-500">{{ ss.pilar }}</p>
+                                    </td>
+                                    <td class="py-2.5 px-3 text-slate-700 max-w-[240px]">
+                                        <p>{{ ss.iku }}</p>
+                                        <p v-if="ss.contributing_bidangs?.length" class="text-[10px] text-slate-500 mt-1">
+                                            Bidang: {{ ss.contributing_bidangs.join(', ') }}
+                                        </p>
+                                    </td>
+                                    <td class="py-2.5 px-3 text-center tabular-nums">{{ ss.program_count }} / {{ ss.kegiatan_count }}</td>
+                                    <td class="py-2.5 px-3 text-right font-bold text-purple-700 tabular-nums">{{ ss.serapan_persen }}%</td>
+                                    <td class="py-2.5 px-3 text-right font-bold text-emerald-700 tabular-nums">{{ ss.progres_fisik_persen }}%</td>
+                                    <td class="py-2.5 px-3 text-center tabular-nums">{{ ss.output_filled_count }} / {{ ss.outcome_filled_count }}</td>
+                                    <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                                        <span class="inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold" :class="renstraStatusClasses[ss.status_kontribusi] || 'bg-slate-50 text-slate-700 border-slate-200'">
+                                            {{ ss.status_kontribusi }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div v-if="renstraAlignment.rekomendasi_renstra?.length" class="rounded-xl border border-purple-200/80 bg-purple-50/50 p-3.5 space-y-1.5">
+                        <p class="text-xs font-bold text-purple-900">Arah Rekomendasi Pencapaian Renstra</p>
+                        <ul class="list-disc list-inside text-xs text-slate-700 space-y-1">
+                            <li v-for="(rec, rIdx) in renstraAlignment.rekomendasi_renstra" :key="rIdx">{{ rec }}</li>
+                        </ul>
                     </div>
                 </div>
 

@@ -78,6 +78,8 @@ class DataIntelligenceAnalyticsTest extends TestCase
             ->assertJsonPath('consolidation.frequency_analysis.by_wilayah.0.kegiatan_count', 2)
             ->assertJsonPath('consolidation.performance_matrix.rows.0.kode', 'ORG')
             ->assertJsonPath('consolidation.performance_matrix.rows.0.quadrant', 'Fisik Cepat')
-            ->assertJsonPath('consolidation.problem_analysis.detected_count', 2);
+            ->assertJsonPath('consolidation.problem_analysis.detected_count', 2)
+            ->assertJsonPath('consolidation.renstra_alignment.total_sasaran', 5)
+            ->assertJsonPath('consolidation.renstra_alignment.sasaran_terpetakan', 1);
     }
 }
