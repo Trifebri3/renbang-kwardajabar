@@ -15,16 +15,50 @@ const isSuperAdmin = computed(() => auth.user?.role === 'super_admin');
 
 const menuItems = [
     {
-        name: 'admin.operator',
-        to: '/admin/operator',
-        label: 'DASHBOARD OPERATOR',
-        subtitle: 'Kendali Operasional & Data Bidang',
-        icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z',
+        tab: 'realisasi',
+        to: '/admin/operator?tab=realisasi',
+        label: 'INPUT REALISASI NPHD',
+        subtitle: 'Input & Excel Ketercapaian',
+        icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
+    },
+    {
+        tab: 'bidang',
+        to: '/admin/operator?tab=bidang',
+        label: 'KESIAPAN BIDANG',
+        subtitle: '13 Bidang & Akun Login',
+        icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
+    },
+    {
+        tab: 'koordinasi',
+        to: '/admin/operator?tab=koordinasi',
+        label: 'KOORDINASI & TINDAK LANJUT',
+        subtitle: 'Kendala, PIC & Batas Waktu',
+        icon: 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z',
+    },
+    {
+        tab: 'intelligence',
+        to: '/admin/operator?tab=intelligence',
+        label: 'DATA INTELLIGENCE (AI)',
+        subtitle: 'Konsolidasi, LLM & Validasi',
+        icon: 'M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z',
     },
 ];
 
+const activeTab = computed(() => {
+    const t = String(route.query.tab || 'realisasi');
+    return menuItems.some((m) => m.tab === t) ? t : 'realisasi';
+});
+
+const currentSectionLabel = computed(() => {
+    const found = menuItems.find((item) => item.tab === activeTab.value);
+    if (!found) return 'Dashboard Operator';
+    return found.label
+        .toLowerCase()
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+});
+
 function isActive(item) {
-    return route.name === item.name;
+    return route.name === 'admin.operator' && activeTab.value === item.tab;
 }
 
 function switchToRenbang() {
@@ -87,7 +121,7 @@ async function handleLogout() {
             <nav class="flex-1 px-3 space-y-1.5">
                 <RouterLink
                     v-for="item in menuItems"
-                    :key="item.name"
+                    :key="item.tab"
                     :to="item.to"
                     @click="sidebarOpen = false"
                     :class="[
@@ -187,7 +221,7 @@ async function handleLogout() {
                         <p class="text-sm font-semibold text-slate-900 truncate">
                             Mode Operator Renbang
                             <span class="text-slate-300 mx-1.5 font-normal">/</span>
-                            <span class="text-purple-700">Dashboard Operator</span>
+                            <span class="text-purple-700">{{ currentSectionLabel }}</span>
                         </p>
                         <p class="text-xs text-slate-500 truncate">
                             Bidang Perencanaan dan Pengembangan Gerakan Pramuka Kwarda Jawa Barat

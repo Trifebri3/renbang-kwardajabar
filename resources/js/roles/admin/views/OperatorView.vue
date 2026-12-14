@@ -1,10 +1,12 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import OperatorLayout from '../layouts/OperatorLayout.vue';
 import DataIntelligencePanel from '@/components/DataIntelligencePanel.vue';
 import api from '@/lib/axios';
 import { useToastStore } from '@/stores/toast';
 
+const route = useRoute();
 const toast = useToastStore();
 
 const operatorData = ref(null);
@@ -12,7 +14,16 @@ const loading = ref(true);
 const saving = ref(false);
 const selectedYear = ref(2026);
 const selectedBidangId = ref('all');
-const activeTab = ref('realisasi');
+const allowedTabs = ['realisasi', 'bidang', 'koordinasi', 'intelligence'];
+const activeTab = ref(allowedTabs.includes(String(route.query.tab || '')) ? String(route.query.tab) : 'realisasi');
+
+watch(
+    () => route.query.tab,
+    (val) => {
+        const next = String(val || 'realisasi');
+        activeTab.value = allowedTabs.includes(next) ? next : 'realisasi';
+    },
+);
 const search = ref('');
 const years = ref([2025, 2026, 2027, 2028, 2029, 2030]);
 const excelInput = ref(null);
@@ -265,50 +276,6 @@ onMounted(() => fetchOperator(false));
                         }}% terserap · Sinkron ke Monitoring
                     </p>
                 </div>
-            </div>
-
-            <!-- Tabs -->
-            <div class="bg-white rounded-xl border border-slate-200/80 p-1.5 shadow-2xs flex flex-nowrap sm:flex-wrap overflow-x-auto gap-1">
-                <button
-                    type="button"
-                    @click="activeTab = 'realisasi'"
-                    :class="[
-                        'rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0',
-                        activeTab === 'realisasi' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100',
-                    ]"
-                >
-                    Input Realisasi &amp; Ketercapaian ({{ filteredKegiatans.length }})
-                </button>
-                <button
-                    type="button"
-                    @click="activeTab = 'bidang'"
-                    :class="[
-                        'rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0',
-                        activeTab === 'bidang' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100',
-                    ]"
-                >
-                    Kesiapan &amp; Akun Bidang ({{ filteredBidangs.length }})
-                </button>
-                <button
-                    type="button"
-                    @click="activeTab = 'koordinasi'"
-                    :class="[
-                        'rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0',
-                        activeTab === 'koordinasi' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100',
-                    ]"
-                >
-                    Koordinasi &amp; Tindak Lanjut
-                </button>
-                <button
-                    type="button"
-                    @click="activeTab = 'intelligence'"
-                    :class="[
-                        'rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0',
-                        activeTab === 'intelligence' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100',
-                    ]"
-                >
-                    Data Intelligence (AI)
-                </button>
             </div>
 
             <!-- TAB 1: INPUT REALISASI & EXCEL (SEMUA BIDANG) -->
