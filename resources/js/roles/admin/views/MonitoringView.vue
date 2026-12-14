@@ -80,6 +80,18 @@ const groupedMonitoringKegiatan = computed(() => {
     return groups;
 });
 
+const monitoringKegiatanTotals = computed(() => {
+    const totalPagu = groupedMonitoringKegiatan.value.reduce((sum, g) => sum + (g.total_pagu || 0), 0);
+    const totalSerap = groupedMonitoringKegiatan.value.reduce((sum, g) => sum + (g.total_serap || 0), 0);
+    const persen = totalPagu > 0 ? ((totalSerap / totalPagu) * 100).toFixed(1) : '0.0';
+    return {
+        total_kegiatan: allMonitoringKegiatan.value.length,
+        total_pagu: totalPagu,
+        total_serap: totalSerap,
+        persen,
+    };
+});
+
 const statusClasses = {
     Selesai: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     Ditetapkan: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -912,6 +924,26 @@ onMounted(() => fetchMonitoring(false));
                                 </tr>
                             </tbody>
                         </template>
+                        <tfoot>
+                            <tr class="bg-slate-900 text-white text-xs">
+                                <td colspan="2" class="py-4 px-5 font-bold uppercase tracking-wider">
+                                    Total Rekapan NPHD ({{ selectedYear }}) · {{ monitoringKegiatanTotals.total_kegiatan }} Kegiatan
+                                </td>
+                                <td colspan="4" class="py-4 px-5 text-right tabular-nums">
+                                    <span class="text-slate-300 mr-2">Terserap / Total NPHD:</span>
+                                    <span class="text-sm font-extrabold text-amber-300">
+                                        {{ formatRupiah(monitoringKegiatanTotals.total_serap) }}
+                                    </span>
+                                    <span class="text-slate-400 mx-1">/</span>
+                                    <span class="text-sm font-extrabold text-white">
+                                        {{ formatRupiah(monitoringKegiatanTotals.total_pagu) }}
+                                    </span>
+                                    <span class="ml-2 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                                        {{ monitoringKegiatanTotals.persen }}%
+                                    </span>
+                                </td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
 
