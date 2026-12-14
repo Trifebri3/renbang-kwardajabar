@@ -244,6 +244,9 @@ class DatabaseSeeder extends Seeder
         // Seed data final NPHD Tahun Anggaran 2026 (Rp 5.000.000.000)
         $this->call(Nphd2026Seeder::class);
 
+        // Seed Formulir & 8 Respon Resmi Kwarcab Se-Jawa Barat Tahun 2026
+        $this->call(KwarcabForm2026Seeder::class);
+
         // Renstra 2025-2030 (Acuan Resmi Periode Masa Bakti 2025-2030)
         $periode->renstra()->updateOrCreate(
             ['periode_id' => $periode->id],

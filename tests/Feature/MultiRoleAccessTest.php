@@ -810,5 +810,10 @@ class MultiRoleAccessTest extends TestCase
             ->assertJsonPath('kwarcab_stats.Kota Cimahi.kegiatan', 12)
             ->assertJsonPath('kwarcab_stats.Kota Cimahi.gudep', 145)
             ->assertJsonPath('kwarcab_stats.Kota Cimahi.kategori', 'lumpat');
+
+        // Migrated Kwarcab 2026 seeder populates 8 responses across 7 Kab/Kota
+        $this->seed(\Database\Seeders\KwarcabForm2026Seeder::class);
+        $this->assertDatabaseHas('kwarcab_forms', ['slug' => 'evaluasi-program-kerja-kwarcab-2026']);
+        $this->assertEquals(8, \App\Models\KwarcabSubmission::whereHas('form', fn ($q) => $q->where('slug', 'evaluasi-program-kerja-kwarcab-2026'))->count());
     }
 }
