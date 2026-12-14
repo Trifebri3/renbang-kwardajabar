@@ -1,6 +1,7 @@
 <script setup>
-import { onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import RoleLayout from '@/components/RoleLayout.vue';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import api from '@/lib/axios';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
@@ -18,6 +19,45 @@ const modalOpen = ref(false);
 const editingKegiatan = ref(null);
 const editingProgram = ref(null);
 const dokumentasiFile = ref(null);
+
+const programModalOpen = ref(false);
+const editingRenjaProgram = ref(null);
+const savingRenja = ref(false);
+
+const renjaKegiatanModalOpen = ref(false);
+const targetRenjaProgram = ref(null);
+const editingRenjaKegiatan = ref(null);
+const deleteKegiatanTarget = ref(null);
+
+const renjaWindow = computed(() => data.value?.renja_window || { is_open: false, is_currently_open: false, deadline_label: '', catatan: '' });
+
+const programForm = reactive({
+    nama_program: '',
+    penanggung_jawab: '',
+    latar_belakang: '',
+    sumber_dana: 'NPHD / Hibah Pemerintah',
+    nama_kegiatan: '',
+    waktu: '',
+    lokasi: '',
+    wilayah: '',
+    peserta: '',
+    output: '',
+    outcome: '',
+    anggaran_usulan: 0,
+    catatan_belanja: '',
+});
+
+const renjaKegiatanForm = reactive({
+    nama_kegiatan: '',
+    waktu: '',
+    lokasi: '',
+    wilayah: '',
+    peserta: '',
+    output: '',
+    outcome: '',
+    anggaran_usulan: 0,
+    catatan_belanja: '',
+});
 
 const form = reactive({
     waktu: '',
@@ -120,6 +160,147 @@ async function submitForm() {
 
 onMounted(fetchDashboard);
 watch(selectedYear, fetchDashboard);
+
+function openCreateProgramModal() {
+    editingRenjaProgram.value = null;
+    Object.assign(programForm, {
+        nama_program: '',
+        penanggung_jawab: data.value?.bidang?.penanggung_jawab || '',
+        latar_belakang: '',
+        sumber_dana: 'NPHD / Hibah Pemerintah',
+        nama_kegiatan: '',
+        waktu: '',
+        lokasi: '',
+        wilayah: '',
+        peserta: '',
+        output: '',
+        outcome: '',
+        anggaran_usulan: 0,
+        catatan_belanja: '',
+    });
+    programModalOpen.value = true;
+}
+
+function openEditProgramModal(prog) {
+    editingRenjaProgram.value = prog;
+    Object.assign(programForm, {
+        nama_program: prog.nama_program || '',
+        penanggung_jawab: prog.penanggung_jawab === '-' ? '' : (prog.penanggung_jawab || ''),
+        latar_belakang: prog.latar_belakang || '',
+        sumber_dana: prog.sumber_dana || 'NPHD / Hibah Pemerintah',
+        nama_kegiatan: '',
+        waktu: '',
+        lokasi: '',
+        wilayah: '',
+        peserta: '',
+        output: '',
+        outcome: '',
+        anggaran_usulan: 0,
+        catatan_belanja: '',
+    });
+    programModalOpen.value = true;
+}
+
+async function submitProgramForm() {
+    savingRenja.value = true;
+    try {
+        if (editingRenjaProgram.value) {
+            const res = await api.put(`/api/bidang/perencanaan/program/${editingRenjaProgram.value.id}`, {
+                nama_program: programForm.nama_program,
+                penanggung_jawab: programForm.penanggung_jawab,
+                latar_belakang: programForm.latar_belakang,
+                sumber_dana: programForm.sumber_dana,
+            });
+            toast.success('Program Diperbarui', res.data.message);
+        } else {
+            const res = await api.post('/api/bidang/perencanaan/program', {
+                tahun: selectedYear.value,
+                ...programForm,
+            });
+            toast.success('Pengajuan Renja Terkirim', res.data.message);
+        }
+        programModalOpen.value = false;
+        await fetchDashboard();
+    } catch (error) {
+        const msg = error.response?.data?.errors
+            ? Object.values(error.response.data.errors)[0]?.[0]
+            : error.response?.data?.message;
+        toast.error('Gagal menyimpan Renja', msg || 'Periksa kembali isian form.');
+    } finally {
+        savingRenja.value = false;
+    }
+}
+
+function openCreateKegiatanModal(prog) {
+    targetRenjaProgram.value = prog;
+    editingRenjaKegiatan.value = null;
+    Object.assign(renjaKegiatanForm, {
+        nama_kegiatan: '',
+        waktu: '',
+        lokasi: '',
+        wilayah: '',
+        peserta: '',
+        output: '',
+        outcome: '',
+        anggaran_usulan: 0,
+        catatan_belanja: '',
+    });
+    renjaKegiatanModalOpen.value = true;
+}
+
+function openEditKegiatanModal(prog, keg) {
+    targetRenjaProgram.value = prog;
+    editingRenjaKegiatan.value = keg;
+    Object.assign(renjaKegiatanForm, {
+        nama_kegiatan: keg.nama_kegiatan || '',
+        waktu: keg.waktu || '',
+        lokasi: keg.lokasi || '',
+        wilayah: keg.wilayah || '',
+        peserta: keg.peserta || '',
+        output: keg.output || '',
+        outcome: keg.outcome || '',
+        anggaran_usulan: keg.anggaran_usulan || 0,
+        catatan_belanja: keg.catatan_belanja || '',
+    });
+    renjaKegiatanModalOpen.value = true;
+}
+
+async function submitRenjaKegiatanForm() {
+    savingRenja.value = true;
+    try {
+        if (editingRenjaKegiatan.value) {
+            const res = await api.put(`/api/bidang/perencanaan/kegiatan/${editingRenjaKegiatan.value.id}`, renjaKegiatanForm);
+            toast.success('Kegiatan Diperbarui', res.data.message);
+        } else if (targetRenjaProgram.value) {
+            const res = await api.post(`/api/bidang/perencanaan/program/${targetRenjaProgram.value.id}/kegiatan`, renjaKegiatanForm);
+            toast.success('Kegiatan Ditambahkan', res.data.message);
+        }
+        renjaKegiatanModalOpen.value = false;
+        await fetchDashboard();
+    } catch (error) {
+        const msg = error.response?.data?.errors
+            ? Object.values(error.response.data.errors)[0]?.[0]
+            : error.response?.data?.message;
+        toast.error('Gagal menyimpan kegiatan', msg || 'Periksa kembali isian form.');
+    } finally {
+        savingRenja.value = false;
+    }
+}
+
+async function confirmDeleteKegiatan() {
+    if (!deleteKegiatanTarget.value) return;
+    savingRenja.value = true;
+    try {
+        const res = await api.delete(`/api/bidang/perencanaan/kegiatan/${deleteKegiatanTarget.value.id}`);
+        toast.success('Kegiatan Dihapus', res.data.message);
+        deleteKegiatanTarget.value = null;
+        await fetchDashboard();
+    } catch (error) {
+        toast.error('Gagal menghapus', error.response?.data?.message || 'Terjadi kesalahan.');
+    } finally {
+        savingRenja.value = false;
+    }
+}
 </script>
 
 <template>
@@ -159,6 +340,50 @@ watch(selectedYear, fetchDashboard);
             </div>
 
             <template v-else-if="data?.bidang">
+                <!-- Banner Status Pengajuan Renja -->
+                <div
+                    class="rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    :class="renjaWindow.is_currently_open
+                        ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
+                        : 'bg-slate-50 border-slate-200 text-slate-800'"
+                >
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span
+                                class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                                :class="renjaWindow.is_currently_open ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'"
+                            >
+                                {{ renjaWindow.is_currently_open ? 'Pengajuan Renja Dibuka' : 'Pengajuan Renja Ditutup' }}
+                            </span>
+                            <span v-if="renjaWindow.deadline_label" class="text-xs font-semibold text-slate-600">
+                                Batas Waktu: {{ renjaWindow.deadline_label }}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-600">
+                            <template v-if="renjaWindow.is_currently_open">
+                                Anda dapat mengajukan Program &amp; Kegiatan Renja TA {{ selectedYear }}. Program yang sudah di-ACC akan otomatis terkunci untuk edit dan terbuka untuk pelaporan.
+                            </template>
+                            <template v-else-if="renjaWindow.is_open">
+                                Batas waktu pengajuan Renja TA {{ selectedYear }} telah berakhir. Hubungi Super Admin apabila membutuhkan perpanjangan jadwal.
+                            </template>
+                            <template v-else>
+                                Periode pengajuan Renja TA {{ selectedYear }} belum dibuka oleh Super Admin. Program yang sudah di-ACC tetap dapat dilaporkan realisasinya.
+                            </template>
+                        </p>
+                        <p v-if="renjaWindow.catatan" class="text-xs font-medium text-indigo-700">
+                            Catatan Admin: {{ renjaWindow.catatan }}
+                        </p>
+                    </div>
+                    <button
+                        v-if="renjaWindow.is_currently_open"
+                        type="button"
+                        @click="openCreateProgramModal"
+                        class="shrink-0 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition"
+                    >
+                        + Ajukan Program Renja
+                    </button>
+                </div>
+
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
                         <p class="text-xs text-slate-500">Program Bidang</p>
@@ -194,17 +419,46 @@ watch(selectedYear, fetchDashboard);
                         :key="prog.id"
                         class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden"
                     >
-                        <div class="px-6 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="px-6 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                             <div>
-                                <span class="text-[11px] font-mono text-slate-500">{{ prog.kode }}</span>
-                                <h2 class="text-base font-bold text-slate-900">{{ prog.nama_program }}</h2>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-[11px] font-mono text-slate-500">{{ prog.kode }}</span>
+                                    <span
+                                        class="inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold"
+                                        :class="statusClasses[prog.status] || 'bg-slate-50 text-slate-700 border-slate-200'"
+                                    >
+                                        {{ prog.is_locked ? `ACC · ${prog.status}` : 'Menunggu ACC (Draft Renja)' }}
+                                    </span>
+                                    <span v-if="prog.is_locked" class="inline-flex items-center rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                                        Perencanaan Terkunci · Terbuka untuk Laporan
+                                    </span>
+                                </div>
+                                <h2 class="text-base font-bold text-slate-900 mt-1">{{ prog.nama_program }}</h2>
                                 <p class="text-xs text-slate-500 mt-0.5">PJ: {{ prog.penanggung_jawab }}</p>
                             </div>
-                            <div class="text-xs text-right tabular-nums">
-                                <span class="text-slate-500 block">Serapan / Pagu Program</span>
-                                <strong class="text-purple-700">{{ formatRupiah(prog.realisasi_serap) }}</strong>
-                                <span class="text-slate-400 mx-1">/</span>
-                                <strong class="text-slate-900">{{ formatRupiah(prog.bantuan_nphd) }}</strong>
+                            <div class="flex flex-wrap items-center gap-4">
+                                <div v-if="!prog.is_locked && renjaWindow.is_currently_open" class="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        @click="openEditProgramModal(prog)"
+                                        class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                                    >
+                                        Edit Program
+                                    </button>
+                                    <button
+                                        type="button"
+                                        @click="openCreateKegiatanModal(prog)"
+                                        class="rounded-xl bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-700"
+                                    >
+                                        + Tambah Kegiatan
+                                    </button>
+                                </div>
+                                <div class="text-xs text-right tabular-nums">
+                                    <span class="text-slate-500 block">Serapan / Pagu Program</span>
+                                    <strong class="text-purple-700">{{ formatRupiah(prog.realisasi_serap) }}</strong>
+                                    <span class="text-slate-400 mx-1">/</span>
+                                    <strong class="text-slate-900">{{ formatRupiah(prog.bantuan_nphd || prog.anggaran_usulan) }}</strong>
+                                </div>
                             </div>
                         </div>
 
@@ -256,13 +510,34 @@ watch(selectedYear, fetchDashboard);
                                             </span>
                                         </td>
                                         <td class="py-3.5 px-6 text-right whitespace-nowrap">
-                                            <button
-                                                type="button"
-                                                @click="openModal(prog, k)"
-                                                class="rounded-xl bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800"
-                                            >
-                                                Isi Laporan
-                                            </button>
+                                            <template v-if="prog.is_locked">
+                                                <button
+                                                    type="button"
+                                                    @click="openModal(prog, k)"
+                                                    class="rounded-xl bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800"
+                                                >
+                                                    Isi Laporan
+                                                </button>
+                                            </template>
+                                            <template v-else-if="renjaWindow.is_currently_open">
+                                                <div class="inline-flex items-center gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        @click="openEditKegiatanModal(prog, k)"
+                                                        class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        @click="deleteKegiatanTarget = k"
+                                                        class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
+                                                    >
+                                                        Hapus
+                                                    </button>
+                                                </div>
+                                            </template>
+                                            <span v-else class="text-[11px] text-slate-400">Menunggu ACC</span>
                                         </td>
                                     </tr>
                                 </tbody>
@@ -379,6 +654,170 @@ watch(selectedYear, fetchDashboard);
                     </form>
                 </div>
             </div>
+
+            <!-- Modal Ajukan / Edit Program Renja -->
+            <div v-if="programModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+                <div @click="!savingRenja && (programModalOpen = false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs" />
+                <div class="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white border border-slate-200 shadow-xl">
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">
+                                {{ editingRenjaProgram ? 'Edit Pengajuan Program Renja' : `Ajukan Program Renja TA ${selectedYear}` }}
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">{{ data?.bidang?.nama }}</p>
+                        </div>
+                        <button type="button" @click="programModalOpen = false" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+                    </div>
+                    <form @submit.prevent="submitProgramForm" class="p-6 space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Program *</label>
+                            <input v-model="programForm.nama_program" type="text" required placeholder="Contoh: Penguatan Kapasitas Pembina..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Penanggung Jawab</label>
+                                <input v-model="programForm.penanggung_jawab" type="text" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Sumber Dana</label>
+                                <input v-model="programForm.sumber_dana" type="text" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Latar Belakang / Hasil Review</label>
+                            <textarea v-model="programForm.latar_belakang" rows="2" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                        </div>
+
+                        <template v-if="!editingRenjaProgram">
+                            <div class="pt-3 border-t border-slate-100">
+                                <p class="text-xs font-bold text-slate-800 mb-3">Kegiatan Awal (Opsional, dapat ditambah nanti)</p>
+                                <div class="space-y-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kegiatan</label>
+                                        <input v-model="programForm.nama_kegiatan" type="text" placeholder="Contoh: Bimbingan Teknis..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1">Waktu Pelaksanaan</label>
+                                            <input v-model="programForm.waktu" type="text" placeholder="Contoh: Juni 2027" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1">Target Peserta</label>
+                                            <input v-model="programForm.peserta" type="text" placeholder="Contoh: 120 Orang" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1">Lokasi Kegiatan</label>
+                                            <input v-model="programForm.lokasi" type="text" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1">Wilayah (Kab/Kota)</label>
+                                            <input v-model="programForm.wilayah" type="text" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1">Usulan Anggaran (Rp)</label>
+                                            <input v-model.number="programForm.anggaran_usulan" type="number" min="0" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Belanja</label>
+                                            <input v-model="programForm.catatan_belanja" type="text" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1">Rencana Output</label>
+                                            <textarea v-model="programForm.output" rows="2" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1">Rencana Outcome</label>
+                                            <textarea v-model="programForm.outcome" rows="2" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+
+                        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                            <button type="button" @click="programModalOpen = false" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700">Batal</button>
+                            <button type="submit" :disabled="savingRenja" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-xs font-semibold text-white disabled:opacity-60">
+                                {{ savingRenja ? 'Menyimpan...' : (editingRenjaProgram ? 'Simpan Perubahan' : 'Kirim Pengajuan Renja') }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Modal Tambah / Edit Kegiatan Renja -->
+            <div v-if="renjaKegiatanModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+                <div @click="!savingRenja && (renjaKegiatanModalOpen = false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs" />
+                <div class="relative z-10 w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white border border-slate-200 shadow-xl">
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">
+                                {{ editingRenjaKegiatan ? 'Edit Rencana Kegiatan' : 'Tambah Kegiatan Renja' }}
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">{{ targetRenjaProgram?.nama_program }}</p>
+                        </div>
+                        <button type="button" @click="renjaKegiatanModalOpen = false" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+                    </div>
+                    <form @submit.prevent="submitRenjaKegiatanForm" class="p-6 space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kegiatan *</label>
+                            <input v-model="renjaKegiatanForm.nama_kegiatan" type="text" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Waktu Pelaksanaan</label>
+                                <input v-model="renjaKegiatanForm.waktu" type="text" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Target Peserta</label>
+                                <input v-model="renjaKegiatanForm.peserta" type="text" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Lokasi Kegiatan</label>
+                                <input v-model="renjaKegiatanForm.lokasi" type="text" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Wilayah (Kab/Kota)</label>
+                                <input v-model="renjaKegiatanForm.wilayah" type="text" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Usulan Anggaran (Rp) *</label>
+                                <input v-model.number="renjaKegiatanForm.anggaran_usulan" type="number" min="0" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Belanja</label>
+                                <input v-model="renjaKegiatanForm.catatan_belanja" type="text" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Rencana Output</label>
+                                <textarea v-model="renjaKegiatanForm.output" rows="2" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Rencana Outcome</label>
+                                <textarea v-model="renjaKegiatanForm.outcome" rows="2" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                            </div>
+                        </div>
+                        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                            <button type="button" @click="renjaKegiatanModalOpen = false" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700">Batal</button>
+                            <button type="submit" :disabled="savingRenja" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-5 py-2 text-xs font-semibold text-white disabled:opacity-60">
+                                {{ savingRenja ? 'Menyimpan...' : 'Simpan Kegiatan' }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <ConfirmDialog
+                :open="Boolean(deleteKegiatanTarget)"
+                title="Hapus Kegiatan Renja"
+                :description="`Yakin ingin menghapus kegiatan '${deleteKegiatanTarget?.nama_kegiatan}' dari pengajuan Renja?`"
+                confirm-label="Hapus Kegiatan"
+                @confirm="confirmDeleteKegiatan"
+                @cancel="deleteKegiatanTarget = null"
+            />
         </Teleport>
     </RoleLayout>
 </template>

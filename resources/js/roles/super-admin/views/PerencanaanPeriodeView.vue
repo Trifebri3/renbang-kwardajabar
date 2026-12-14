@@ -12,6 +12,7 @@ const toast = useToastStore();
 const periodes = ref([]);
 const availableYears = ref([2025, 2026, 2027, 2028, 2029, 2030]);
 const bidangOptions = ref([]);
+const renjaWindows = ref([]);
 const items = ref([]);
 const summary = ref({ total_program: 0, total_kegiatan: 0, total_usulan: 0, total_nphd: 0 });
 
@@ -21,8 +22,16 @@ const selectedBidangId = ref('all');
 
 const loading = ref(true);
 const saving = ref(false);
+const savingWindow = ref(false);
 const activeProgram = ref(null);
 const excelInput = ref(null);
+
+const renjaWindowForm = reactive({
+    tahun: 2026,
+    is_open: false,
+    deadline_at: '',
+    catatan: '',
+});
 
 const programModalOpen = ref(false);
 const editingProgramId = ref(null);
@@ -85,8 +94,13 @@ async function fetchPerencanaan() {
         }
         availableYears.value = data.available_years || [];
         bidangOptions.value = data.bidang_options || [];
+        renjaWindows.value = data.renja_windows || [];
         items.value = data.items || [];
         summary.value = data.summary || { total_program: 0, total_kegiatan: 0, total_usulan: 0, total_nphd: 0 };
+
+        syncRenjaWindowForm(
+            selectedYear.value !== 'all' ? Number(selectedYear.value) : (renjaWindowForm.tahun || availableYears.value[0] || 2026),
+        );
 
         if (activeProgram.value) {
             activeProgram.value = items.value.find((p) => p.id === activeProgram.value.id) || null;
@@ -103,6 +117,42 @@ function handlePeriodeChange() {
     selectedBidangId.value = 'all';
     activeProgram.value = null;
     fetchPerencanaan();
+}
+
+function toLocalDatetimeInput(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function syncRenjaWindowForm(tahun) {
+    renjaWindowForm.tahun = Number(tahun);
+    const found = renjaWindows.value.find((w) => Number(w.tahun) === Number(tahun));
+    renjaWindowForm.is_open = Boolean(found?.is_open);
+    renjaWindowForm.deadline_at = toLocalDatetimeInput(found?.deadline_at);
+    renjaWindowForm.catatan = found?.catatan || '';
+}
+
+async function saveRenjaWindow() {
+    if (!selectedPeriodeId.value) return;
+    savingWindow.value = true;
+    try {
+        await api.post('/api/super-admin/perencanaan/renja-window', {
+            periode_id: selectedPeriodeId.value,
+            tahun: Number(renjaWindowForm.tahun),
+            is_open: Boolean(renjaWindowForm.is_open),
+            deadline_at: renjaWindowForm.deadline_at || null,
+            catatan: renjaWindowForm.catatan || null,
+        });
+        toast.success('Pengaturan Pengajuan Renja disimpan', `Tahun ${renjaWindowForm.tahun} diperbarui.`);
+        await fetchPerencanaan();
+    } catch (error) {
+        toast.error('Gagal menyimpan pengaturan', error.response?.data?.message || 'Periksa kembali isian jadwal.');
+    } finally {
+        savingWindow.value = false;
+    }
 }
 
 function openCreateProgram() {
@@ -483,6 +533,70 @@ onMounted(fetchPerencanaan);
                         <option value="all">Semua Bidang</option>
                         <option v-for="b in bidangOptions" :key="b.id" :value="b.id">{{ b.kode }} · {{ b.nama }}</option>
                     </select>
+                </div>
+            </div>
+
+            <!-- Pengaturan Pengajuan Renja Bidang -->
+            <div class="rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Pengaturan Pengajuan Renja oleh Bidang</h3>
+                        <p class="text-xs text-slate-500">Buka atau tutup periode pengajuan Renja per tahun beserta batas waktu (deadline). Program yang sudah di-ACC otomatis terkunci untuk edit dan terbuka untuk pelaporan.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button
+                            v-for="w in renjaWindows"
+                            :key="w.tahun"
+                            type="button"
+                            @click="syncRenjaWindowForm(w.tahun)"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition"
+                            :class="[
+                                Number(renjaWindowForm.tahun) === Number(w.tahun) ? 'ring-2 ring-indigo-500/40 ' : '',
+                                w.is_currently_open
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : 'bg-white text-slate-600 border-slate-200',
+                            ]"
+                        >
+                            {{ w.tahun }} · {{ w.is_currently_open ? 'Dibuka' : 'Ditutup' }}
+                        </button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                    <div class="md:col-span-2">
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Tahun Renja</label>
+                        <select v-model.number="renjaWindowForm.tahun" @change="syncRenjaWindowForm(renjaWindowForm.tahun)" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800">
+                            <option v-for="yr in availableYears" :key="yr" :value="yr">{{ yr }}</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Status Pengajuan</label>
+                        <button
+                            type="button"
+                            @click="renjaWindowForm.is_open = !renjaWindowForm.is_open"
+                            class="w-full rounded-xl border px-3 py-2 text-sm font-semibold transition"
+                            :class="renjaWindowForm.is_open ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'"
+                        >
+                            {{ renjaWindowForm.is_open ? 'Dibuka' : 'Ditutup' }}
+                        </button>
+                    </div>
+                    <div class="md:col-span-3">
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Deadline Pengajuan</label>
+                        <input v-model="renjaWindowForm.deadline_at" type="datetime-local" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800" />
+                    </div>
+                    <div class="md:col-span-3">
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Catatan / Instruksi</label>
+                        <input v-model="renjaWindowForm.catatan" type="text" placeholder="Contoh: Batas akhir pengajuan Renja..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800" />
+                    </div>
+                    <div class="md:col-span-2">
+                        <button
+                            type="button"
+                            :disabled="savingWindow || !selectedPeriodeId"
+                            @click="saveRenjaWindow"
+                            class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 px-3 py-2 text-sm font-semibold text-white shadow-sm transition"
+                        >
+                            {{ savingWindow ? 'Menyimpan...' : 'Simpan Jadwal' }}
+                        </button>
+                    </div>
                 </div>
             </div>
 

@@ -7,6 +7,7 @@ use App\Models\Bidang;
 use App\Models\Periode;
 use App\Models\RencanaKegiatan;
 use App\Models\RencanaProgram;
+use App\Models\RenjaSubmissionWindow;
 use App\Services\PerencanaanExcelService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -85,11 +86,32 @@ class PerencanaanPeriodeController extends Controller
             ];
         })->values()->all();
 
+        $windowsByYear = $selectedPeriodeId
+            ? RenjaSubmissionWindow::query()
+                ->where('periode_id', $selectedPeriodeId)
+                ->get()
+                ->keyBy('tahun')
+            : collect();
+
+        $renjaWindows = collect($availableYears)->map(function (int $yr) use ($windowsByYear): array {
+            /** @var RenjaSubmissionWindow|null $w */
+            $w = $windowsByYear->get($yr);
+            return [
+                'tahun' => $yr,
+                'is_open' => (bool) ($w?->is_open ?? false),
+                'is_currently_open' => $w ? $w->isCurrentlyOpen() : false,
+                'deadline_at' => $w?->deadline_at?->format('Y-m-d\TH:i'),
+                'deadline_label' => $w?->deadline_at?->translatedFormat('d M Y, H:i'),
+                'catatan' => $w?->catatan ?? '',
+            ];
+        })->values()->all();
+
         return response()->json([
             'periodes' => $periodes,
             'selected_periode_id' => $selectedPeriodeId,
             'available_years' => $availableYears,
             'bidang_options' => $bidangOptions,
+            'renja_windows' => $renjaWindows,
             'summary' => [
                 'total_program' => count($programs),
                 'total_kegiatan' => array_sum(array_map(fn (array $p) => count($p['kegiatan_items']), $programs)),
@@ -97,6 +119,37 @@ class PerencanaanPeriodeController extends Controller
                 'total_nphd' => array_sum(array_column($programs, 'bantuan_nphd')),
             ],
             'items' => $programs,
+        ]);
+    }
+
+    public function saveRenjaWindow(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'periode_id' => ['required', 'integer', 'exists:periodes,id'],
+            'tahun' => ['required', 'integer', 'min:2020', 'max:2100'],
+            'is_open' => ['required', 'boolean'],
+            'deadline_at' => ['nullable', 'date'],
+            'catatan' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $window = RenjaSubmissionWindow::updateOrCreate(
+            [
+                'periode_id' => $validated['periode_id'],
+                'tahun' => $validated['tahun'],
+            ],
+            [
+                'is_open' => $validated['is_open'],
+                'deadline_at' => $validated['deadline_at'] ?? null,
+                'catatan' => $validated['catatan'] ?? null,
+                'opened_by' => $request->user()?->id,
+            ],
+        );
+
+        $statusLabel = $window->isCurrentlyOpen() ? 'dibuka' : 'ditutup';
+
+        return response()->json([
+            'message' => "Pengajuan Renja Tahun {$window->tahun} berhasil {$statusLabel}.",
+            'data' => $window,
         ]);
     }
 

@@ -37,6 +37,7 @@ Route::middleware(['auth:sanctum', 'role:super_admin'])
         Route::post('/periode/{periode}/renstra', [PeriodeController::class, 'saveRenstra'])->name('periode.renstra.save');
 
         Route::get('/perencanaan', [PerencanaanPeriodeController::class, 'index'])->name('perencanaan.index');
+        Route::post('/perencanaan/renja-window', [PerencanaanPeriodeController::class, 'saveRenjaWindow'])->name('perencanaan.renja-window');
         Route::get('/perencanaan/template', [PerencanaanPeriodeController::class, 'downloadTemplate'])->name('perencanaan.template');
         Route::get('/perencanaan/export', [PerencanaanPeriodeController::class, 'exportExcel'])->name('perencanaan.export');
         Route::post('/perencanaan/import', [PerencanaanPeriodeController::class, 'importExcel'])->name('perencanaan.import');
