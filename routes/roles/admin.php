@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\MonitoringController;
 use App\Http\Controllers\Admin\OperatorController;
 use App\Http\Controllers\Admin\PerencanaanController;
 use App\Http\Controllers\SuperAdmin\IntelligenceController;
+use App\Http\Controllers\SuperAdmin\MonevFinalReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'role:admin,super_admin'])
@@ -48,6 +49,14 @@ Route::middleware(['auth:sanctum', 'role:admin,super_admin'])
         Route::put('/intelligence/{report}', [IntelligenceController::class, 'update'])->name('intelligence.update');
         Route::post('/intelligence/{report}/approve', [IntelligenceController::class, 'approve'])->name('intelligence.approve');
         Route::get('/intelligence/{report}/pdf', [IntelligenceController::class, 'downloadPdf'])->name('intelligence.pdf');
+
+        Route::get('/laporan-akhir', [MonevFinalReportController::class, 'index'])->name('laporan-akhir.index');
+        Route::post('/laporan-akhir/generate', [MonevFinalReportController::class, 'generate'])->name('laporan-akhir.generate');
+        Route::put('/laporan-akhir/{report}', [MonevFinalReportController::class, 'update'])->name('laporan-akhir.update');
+        Route::post('/laporan-akhir/{report}/regenerate-section', [MonevFinalReportController::class, 'regenerateSection'])->name('laporan-akhir.regenerate-section');
+        Route::post('/laporan-akhir/{report}/assets', [MonevFinalReportController::class, 'uploadAssets'])->name('laporan-akhir.assets');
+        Route::post('/laporan-akhir/{report}/approve', [MonevFinalReportController::class, 'approve'])->name('laporan-akhir.approve');
+        Route::get('/laporan-akhir/{report}/pdf', [MonevFinalReportController::class, 'downloadPdf'])->name('laporan-akhir.pdf');
 
         Route::get('/kwarcab', [KwarcabController::class, 'index'])->name('kwarcab.index');
         Route::get('/kwarcab/monitoring', [KwarcabController::class, 'monitoring'])->name('kwarcab.monitoring');

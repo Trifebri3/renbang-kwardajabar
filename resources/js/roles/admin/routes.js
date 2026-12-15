@@ -4,6 +4,7 @@ import EvaluasiLaporanView from './views/EvaluasiLaporanView.vue';
 import KwarcabView from './views/KwarcabView.vue';
 import OperatorView from './views/OperatorView.vue';
 import TutorialView from './views/TutorialView.vue';
+import LaporanAkhirView from './views/LaporanAkhirView.vue';
 
 export default [
     {
@@ -38,6 +39,12 @@ export default [
         path: '/admin/operator',
         name: 'admin.operator',
         component: OperatorView,
+        meta: { requiresAuth: true, roles: ['admin', 'super_admin'] },
+    },
+    {
+        path: '/admin/laporan-akhir',
+        name: 'admin.laporan-akhir',
+        component: LaporanAkhirView,
         meta: { requiresAuth: true, roles: ['admin', 'super_admin'] },
     },
     {

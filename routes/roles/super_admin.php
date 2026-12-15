@@ -6,6 +6,7 @@ use App\Http\Controllers\SuperAdmin\DashboardController;
 use App\Http\Controllers\SuperAdmin\ImpersonationController;
 use App\Http\Controllers\SuperAdmin\IntelligenceController;
 use App\Http\Controllers\SuperAdmin\ItToolsController;
+use App\Http\Controllers\SuperAdmin\MonevFinalReportController;
 use App\Http\Controllers\SuperAdmin\PerencanaanPeriodeController;
 use App\Http\Controllers\SuperAdmin\PeriodeController;
 use Illuminate\Support\Facades\Route;
@@ -54,6 +55,14 @@ Route::middleware(['auth:sanctum', 'role:super_admin'])
         Route::put('/intelligence/{report}', [IntelligenceController::class, 'update'])->name('intelligence.update');
         Route::post('/intelligence/{report}/approve', [IntelligenceController::class, 'approve'])->name('intelligence.approve');
         Route::get('/intelligence/{report}/pdf', [IntelligenceController::class, 'downloadPdf'])->name('intelligence.pdf');
+
+        Route::get('/laporan-akhir', [MonevFinalReportController::class, 'index'])->name('laporan-akhir.index');
+        Route::post('/laporan-akhir/generate', [MonevFinalReportController::class, 'generate'])->name('laporan-akhir.generate');
+        Route::put('/laporan-akhir/{report}', [MonevFinalReportController::class, 'update'])->name('laporan-akhir.update');
+        Route::post('/laporan-akhir/{report}/regenerate-section', [MonevFinalReportController::class, 'regenerateSection'])->name('laporan-akhir.regenerate-section');
+        Route::post('/laporan-akhir/{report}/assets', [MonevFinalReportController::class, 'uploadAssets'])->name('laporan-akhir.assets');
+        Route::post('/laporan-akhir/{report}/approve', [MonevFinalReportController::class, 'approve'])->name('laporan-akhir.approve');
+        Route::get('/laporan-akhir/{report}/pdf', [MonevFinalReportController::class, 'downloadPdf'])->name('laporan-akhir.pdf');
 
         Route::get('/koordinasi', [KoordinasiController::class, 'index'])->name('koordinasi.index');
         Route::post('/koordinasi', [KoordinasiController::class, 'store'])->name('koordinasi.store');

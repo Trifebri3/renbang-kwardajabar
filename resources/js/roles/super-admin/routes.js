@@ -5,6 +5,7 @@ import PerencanaanPeriodeView from './views/PerencanaanPeriodeView.vue';
 import IntelligenceView from './views/IntelligenceView.vue';
 import ItToolsView from './views/ItToolsView.vue';
 import TutorialView from './views/TutorialView.vue';
+import LaporanAkhirView from './views/LaporanAkhirView.vue';
 
 export default [
     {
@@ -35,6 +36,12 @@ export default [
         path: '/super-admin/intelligence',
         name: 'super-admin.intelligence',
         component: IntelligenceView,
+        meta: { requiresAuth: true, role: 'super_admin' },
+    },
+    {
+        path: '/super-admin/laporan-akhir',
+        name: 'super-admin.laporan-akhir',
+        component: LaporanAkhirView,
         meta: { requiresAuth: true, role: 'super_admin' },
     },
     {
